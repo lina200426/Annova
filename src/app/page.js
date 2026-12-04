@@ -4,14 +4,17 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { onAuthStateChanged } from "firebase/auth";
+
 import {
   collection,
   query,
   where,
   onSnapshot,
+  doc,
 } from "firebase/firestore";
 
-import { db } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 import Header from "@/components/layout/Header";
 import Button from "@/components/ui/Button";
 
@@ -54,12 +57,91 @@ const features = [
   },
 ];
 
+const profileLabels = {
+  A1: "Participant universitaire",
+  A2: "Enseignant / Organisateur",
+  A3: "Personnel ATS",
+  N2: "Doyen",
+  N3: "Rectorat",
+  N4: "Directeur de laboratoire",
+  committee_member: "Membre du comité scientifique",
+  external_participant: "Participant externe",
+  external_author: "Auteur externe",
+  external_evaluator: "Évaluateur externe",
+};
+
 export default function Home() {
   const router = useRouter();
 
+  // Éviter les différences entre le rendu serveur et client
+  const [mounted, setMounted] = useState(false);
+  const [currentYear, setCurrentYear] = useState("");
+
+  // Informations de l'utilisateur connecté
+  const [currentUser, setCurrentUser] = useState(null);
+  const [userProfile, setUserProfile] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+
+  // Événements publics
   const [events, setEvents] = useState([]);
   const [loadingEvents, setLoadingEvents] = useState(true);
   const [eventsError, setEventsError] = useState("");
+
+  // Initialisation côté navigateur
+  useEffect(() => {
+    setMounted(true);
+    setCurrentYear(String(new Date().getFullYear()));
+  }, []);
+
+  // Vérification de l'authentification et récupération du profil
+  useEffect(() => {
+    let unsubscribeProfile = () => {};
+
+    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+      unsubscribeProfile();
+
+      setCurrentUser(user);
+      setUserProfile(null);
+
+      if (user) {
+        unsubscribeProfile = onSnapshot(
+          doc(db, "users", user.uid),
+          (snapshot) => {
+            if (snapshot.exists()) {
+              setUserProfile(snapshot.data());
+            } else {
+              setUserProfile(null);
+            }
+          },
+          (error) => {
+            console.error(
+              "Erreur de récupération du profil :",
+              error
+            );
+            setUserProfile(null);
+          }
+        );
+      }
+
+      setAuthLoading(false);
+    });
+
+    return () => {
+      unsubscribeAuth();
+      unsubscribeProfile();
+    };
+  }, []);
+
+  // Informations affichées pour l'utilisateur connecté
+  const displayName =
+    userProfile?.fullName ||
+    currentUser?.displayName ||
+    currentUser?.email ||
+    "Utilisateur";
+
+  const displayProfile =
+    profileLabels[userProfile?.selectedProfile] ||
+    "Profil utilisateur";
 
   // Récupération des événements validés définitivement
   useEffect(() => {
@@ -124,9 +206,26 @@ export default function Home() {
             </p>
 
             <div className="hero-actions">
-              <Button onClick={() => router.push("/auth")}>
-                Commencer maintenant →
-              </Button>
+              {/* Bouton selon l'état de connexion */}
+              {mounted && !authLoading && (
+                currentUser ? (
+                  <Button
+                    onClick={() => router.push("/profile")}
+                  >
+                    <span className="flex flex-col items-start">
+                      <span>{displayName}</span>
+                      <span className="text-xs font-medium opacity-90">
+                        {displayProfile}
+                      </span>
+                    </span>
+                    <span className="ml-2">→</span>
+                  </Button>
+                ) : (
+                  <Button onClick={() => router.push("/auth")}>
+                    Commencer maintenant →
+                  </Button>
+                )
+              )}
 
               <Button
                 onClick={() =>
@@ -327,9 +426,17 @@ export default function Home() {
             des événements scientifiques.
           </p>
 
-          <Button onClick={() => router.push("/auth")}>
-            Accéder à mon espace →
-          </Button>
+          {mounted && !authLoading && (
+            currentUser ? (
+              <Button onClick={() => router.push("/profile")}>
+                Mon profil →
+              </Button>
+            ) : (
+              <Button onClick={() => router.push("/auth")}>
+                Accéder à mon espace →
+              </Button>
+            )
+          )}
         </div>
       </section>
 
@@ -339,7 +446,7 @@ export default function Home() {
           <strong>ANNOVA</strong>
 
           <span>
-            © {new Date().getFullYear()} ANNOVA — Tous droits réservés.
+            © {currentYear} ANNOVA — Tous droits réservés.
           </span>
 
           <span>
