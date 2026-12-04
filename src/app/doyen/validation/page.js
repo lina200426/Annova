@@ -660,7 +660,7 @@ export default function ValidationN2() {
 
         {/* Footer */}
         <footer className="py-10 text-center text-xs text-gray-400">
-          © {new Date().getFullYear()} ANNOVA — Espace Doyen N2
+          © {new Date().getFullYear()} UBMA NOVA — Espace Doyen N2
         </footer>
 
       </div>

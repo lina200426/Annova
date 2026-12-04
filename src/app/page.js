@@ -4,6 +4,17 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import {
+  CalendarDays,
+  BadgeCheck,
+  Globe,
+  ChartColumnIncreasing,
+  GraduationCap,
+  ShieldCheck,
+  MapPin,
+  UserRound,
+} from "lucide-react";
+
 import { onAuthStateChanged } from "firebase/auth";
 
 import {
@@ -18,45 +29,47 @@ import { auth, db } from "@/lib/firebase";
 import Header from "@/components/layout/Header";
 import Button from "@/components/ui/Button";
 
+// Fonctionnalités de la plateforme
 const features = [
   {
-    icon: "📅",
+    icon: CalendarDays,
     title: "Gestion des événements",
     description:
       "Créez, modifiez et soumettez vos événements scientifiques pour validation.",
   },
   {
-    icon: "✓",
+    icon: BadgeCheck,
     title: "Circuit de validation",
     description:
       "Un processus structuré de validation par la faculté et le rectorat.",
   },
   {
-    icon: "🌐",
+    icon: Globe,
     title: "Publication publique",
     description:
       "Publiez vos événements et partagez leurs informations avec la communauté.",
   },
   {
-    icon: "📊",
+    icon: ChartColumnIncreasing,
     title: "Suivi des événements",
     description:
       "Suivez le statut de vos demandes et consultez les décisions de validation.",
   },
   {
-    icon: "🎓",
+    icon: GraduationCap,
     title: "Espace universitaire",
     description:
       "Une plateforme centralisée dédiée aux activités scientifiques universitaires.",
   },
   {
-    icon: "🔒",
+    icon: ShieldCheck,
     title: "Accès sécurisé",
     description:
       "Des espaces et des autorisations adaptés aux responsabilités de chaque utilisateur.",
   },
 ];
 
+// Libellés des profils
 const profileLabels = {
   A1: "Participant universitaire",
   A2: "Enseignant / Organisateur",
@@ -73,11 +86,11 @@ const profileLabels = {
 export default function Home() {
   const router = useRouter();
 
-  // Éviter les différences entre le rendu serveur et client
+  // État général
   const [mounted, setMounted] = useState(false);
   const [currentYear, setCurrentYear] = useState("");
 
-  // Informations de l'utilisateur connecté
+  // Authentification
   const [currentUser, setCurrentUser] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -93,38 +106,40 @@ export default function Home() {
     setCurrentYear(String(new Date().getFullYear()));
   }, []);
 
-  // Vérification de l'authentification et récupération du profil
+  // Vérification de l'authentification
   useEffect(() => {
     let unsubscribeProfile = () => {};
 
-    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
-      unsubscribeProfile();
+    const unsubscribeAuth = onAuthStateChanged(
+      auth,
+      (user) => {
+        unsubscribeProfile();
 
-      setCurrentUser(user);
-      setUserProfile(null);
+        setCurrentUser(user);
+        setUserProfile(null);
 
-      if (user) {
-        unsubscribeProfile = onSnapshot(
-          doc(db, "users", user.uid),
-          (snapshot) => {
-            if (snapshot.exists()) {
-              setUserProfile(snapshot.data());
-            } else {
+        if (user) {
+          unsubscribeProfile = onSnapshot(
+            doc(db, "users", user.uid),
+            (snapshot) => {
+              setUserProfile(
+                snapshot.exists() ? snapshot.data() : null
+              );
+            },
+            (error) => {
+              console.error(
+                "Erreur de récupération du profil :",
+                error
+              );
+
               setUserProfile(null);
             }
-          },
-          (error) => {
-            console.error(
-              "Erreur de récupération du profil :",
-              error
-            );
-            setUserProfile(null);
-          }
-        );
-      }
+          );
+        }
 
-      setAuthLoading(false);
-    });
+        setAuthLoading(false);
+      }
+    );
 
     return () => {
       unsubscribeAuth();
@@ -132,7 +147,7 @@ export default function Home() {
     };
   }, []);
 
-  // Informations affichées pour l'utilisateur connecté
+  // Informations utilisateur
   const displayName =
     userProfile?.fullName ||
     currentUser?.displayName ||
@@ -143,7 +158,7 @@ export default function Home() {
     profileLabels[userProfile?.selectedProfile] ||
     "Profil utilisateur";
 
-  // Récupération des événements validés définitivement
+  // Récupération des événements validés
   useEffect(() => {
     const eventsQuery = query(
       collection(db, "events"),
@@ -161,17 +176,24 @@ export default function Home() {
         eventsList.sort((a, b) => {
           const dateA = a.startDate || "";
           const dateB = b.startDate || "";
+
           return dateA.localeCompare(dateB);
         });
 
         setEvents(eventsList);
         setLoadingEvents(false);
+        setEventsError("");
       },
       (error) => {
-        console.error("Erreur de chargement des événements :", error);
+        console.error(
+          "Erreur de chargement des événements :",
+          error
+        );
+
         setEventsError(
           "Impossible de charger les événements pour le moment."
         );
+
         setLoadingEvents(false);
       }
     );
@@ -181,12 +203,14 @@ export default function Home() {
 
   return (
     <main>
+
       {/* Navigation */}
       <Header />
 
       {/* Hero */}
       <section className="hero" id="accueil">
         <div className="container hero-content">
+
           <div>
             <span className="hero-label">
               PLATEFORME UNIVERSITAIRE
@@ -199,14 +223,14 @@ export default function Home() {
             </h1>
 
             <p className="hero-description">
-              ANNOVA facilite la création, la gestion et la validation
+              UBMA NOVA facilite la création, la gestion et la validation
               des événements scientifiques au sein de votre université.
               Une plateforme centralisée pour connecter les acteurs
               de la recherche et de l&apos;innovation.
             </p>
 
             <div className="hero-actions">
-              {/* Bouton selon l'état de connexion */}
+
               {mounted && !authLoading && (
                 currentUser ? (
                   <Button
@@ -214,14 +238,18 @@ export default function Home() {
                   >
                     <span className="flex flex-col items-start">
                       <span>{displayName}</span>
+
                       <span className="text-xs font-medium opacity-90">
                         {displayProfile}
                       </span>
                     </span>
+
                     <span className="ml-2">→</span>
                   </Button>
                 ) : (
-                  <Button onClick={() => router.push("/auth")}>
+                  <Button
+                    onClick={() => router.push("/auth")}
+                  >
                     Commencer maintenant →
                   </Button>
                 )
@@ -231,22 +259,31 @@ export default function Home() {
                 onClick={() =>
                   document
                     .getElementById("fonctionnalites")
-                    ?.scrollIntoView({ behavior: "smooth" })
+                    ?.scrollIntoView({
+                      behavior: "smooth",
+                    })
                 }
                 variant="outline"
               >
                 Découvrir la plateforme
               </Button>
+
             </div>
           </div>
 
           {/* Illustration */}
           <div className="hero-visual">
             <div className="visual-card">
+
               <div className="visual-top">
                 <div className="logo">
-                  <div className="logo-icon">A</div>
-                  <div className="logo-name">ANNOVA</div>
+                  <div className="logo-icon">
+                    A
+                  </div>
+
+                  <div className="logo-name">
+                    UBMA NOVA
+                  </div>
                 </div>
 
                 <span className="visual-badge">
@@ -254,7 +291,9 @@ export default function Home() {
                 </span>
               </div>
 
-              <h3>Gestion des événements</h3>
+              <h3>
+                Gestion des événements
+              </h3>
 
               <p>
                 De la création à la validation finale,
@@ -267,19 +306,27 @@ export default function Home() {
               </div>
 
               <div className="visual-footer">
-                <span>Processus de validation</span>
+                <span>
+                  Processus de validation
+                </span>
+
                 <strong>72%</strong>
               </div>
+
             </div>
           </div>
+
         </div>
       </section>
 
       {/* About */}
       <section className="features" id="apropos">
         <div className="container">
+
           <div className="section-heading">
-            <h2>Bienvenue sur ANNOVA</h2>
+            <h2>
+              Bienvenue sur UBMA NOVA
+            </h2>
 
             <p>
               Une solution numérique conçue pour simplifier
@@ -287,14 +334,18 @@ export default function Home() {
               scientifiques universitaires.
             </p>
           </div>
+
         </div>
       </section>
 
       {/* Événements publics */}
       <section className="features" id="evenements">
         <div className="container">
+
           <div className="section-heading">
-            <h2>Événements scientifiques</h2>
+            <h2>
+              Événements scientifiques
+            </h2>
 
             <p>
               Découvrez les événements officiellement validés
@@ -303,20 +354,28 @@ export default function Home() {
           </div>
 
           {loadingEvents ? (
+
             <div className="py-12 text-center">
               <p className="text-sm font-medium text-gray-500">
                 Chargement des événements...
               </p>
             </div>
+
           ) : eventsError ? (
+
             <div className="rounded-xl border border-red-100 bg-white p-6 text-center">
               <p className="text-sm text-red-600">
                 {eventsError}
               </p>
             </div>
+
           ) : events.length === 0 ? (
+
             <div className="rounded-2xl border border-gray-100 bg-white px-6 py-12 text-center shadow-sm">
-              <div className="mb-4 text-4xl">📅</div>
+
+              <div className="mb-4 flex justify-center text-[#2864A6]">
+                <CalendarDays size={42} strokeWidth={1.6} />
+              </div>
 
               <h3 className="text-lg font-bold text-[#142B4A]">
                 Aucun événement publié pour le moment
@@ -326,52 +385,81 @@ export default function Home() {
                 Les événements apparaîtront ici après leur validation finale
                 par le Rectorat.
               </p>
+
             </div>
+
           ) : (
+
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+
               {events.map((event) => (
+
                 <article
                   key={event.id}
                   className="flex flex-col rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg"
                 >
+
                   <div className="mb-4 flex items-center justify-between gap-3">
-                    <span className="rounded-full bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700">
-                      ✓ Événement validé
+
+                    <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700">
+                      <BadgeCheck size={15} />
+                      Événement validé
                     </span>
 
                     <span className="text-xs text-gray-400">
                       {event.type || "Événement scientifique"}
                     </span>
+
                   </div>
 
                   <h3 className="text-lg font-extrabold leading-7 text-[#142B4A]">
                     {event.title || "Sans titre"}
                   </h3>
 
+                  {/* Informations de l'événement */}
                   <div className="mt-5 flex-1 space-y-3 text-sm text-gray-500">
-                    <p>
-                      <span className="mr-2">📅</span>
+
+                    <p className="flex items-center gap-2">
+                      <CalendarDays
+                        size={17}
+                        className="shrink-0 text-[#2864A6]"
+                      />
+
                       Début : {event.startDate || "Non précisée"}
                     </p>
 
-                    <p>
-                      <span className="mr-2">📅</span>
+                    <p className="flex items-center gap-2">
+                      <CalendarDays
+                        size={17}
+                        className="shrink-0 text-[#2864A6]"
+                      />
+
                       Fin : {event.endDate || "Non précisée"}
                     </p>
 
-                    <p>
-                      <span className="mr-2">📍</span>
+                    <p className="flex items-center gap-2">
+                      <MapPin
+                        size={17}
+                        className="shrink-0 text-[#2864A6]"
+                      />
+
                       {event.location || "Lieu non précisé"}
                     </p>
 
-                    <p>
-                      <span className="mr-2">👤</span>
+                    <p className="flex items-center gap-2">
+                      <UserRound
+                        size={17}
+                        className="shrink-0 text-[#2864A6]"
+                      />
+
                       {event.organizer || "Organisateur non précisé"}
                     </p>
+
                   </div>
 
                   {event.objectives && (
                     <div className="mt-5 border-t border-gray-100 pt-4">
+
                       <p className="mb-2 text-xs font-bold uppercase tracking-wide text-gray-400">
                         Objectifs scientifiques
                       </p>
@@ -379,20 +467,29 @@ export default function Home() {
                       <p className="text-sm leading-6 text-gray-600">
                         {event.objectives}
                       </p>
+
                     </div>
                   )}
+
                 </article>
+
               ))}
+
             </div>
+
           )}
+
         </div>
       </section>
 
       {/* Features */}
       <section className="features" id="fonctionnalites">
         <div className="container">
+
           <div className="section-heading">
-            <h2>Nos fonctionnalités</h2>
+            <h2>
+              Nos fonctionnalités
+            </h2>
 
             <p>
               Découvrez les outils qui facilitent la gestion
@@ -401,25 +498,47 @@ export default function Home() {
           </div>
 
           <div className="features-grid">
-            {features.map((feature) => (
-              <article className="feature-card" key={feature.title}>
-                <div className="feature-icon">
-                  {feature.icon}
-                </div>
 
-                <h3>{feature.title}</h3>
+            {features.map((feature) => {
+              const Icon = feature.icon;
 
-                <p>{feature.description}</p>
-              </article>
-            ))}
+              return (
+                <article
+                  className="feature-card"
+                  key={feature.title}
+                >
+
+                  <div className="feature-icon">
+                    <Icon
+                      size={28}
+                      strokeWidth={1.8}
+                    />
+                  </div>
+
+                  <h3>
+                    {feature.title}
+                  </h3>
+
+                  <p>
+                    {feature.description}
+                  </p>
+
+                </article>
+              );
+            })}
+
           </div>
+
         </div>
       </section>
 
       {/* Call to action */}
       <section className="cta">
         <div className="container">
-          <h2>Prêt à rejoindre ANNOVA ?</h2>
+
+          <h2>
+            Prêt à rejoindre UBMA NOVA ?
+          </h2>
 
           <p>
             Accédez à votre espace et participez à la gestion
@@ -428,32 +547,42 @@ export default function Home() {
 
           {mounted && !authLoading && (
             currentUser ? (
-              <Button onClick={() => router.push("/profile")}>
+              <Button
+                onClick={() => router.push("/profile")}
+              >
                 Mon profil →
               </Button>
             ) : (
-              <Button onClick={() => router.push("/auth")}>
+              <Button
+                onClick={() => router.push("/auth")}
+              >
                 Accéder à mon espace →
               </Button>
             )
           )}
+
         </div>
       </section>
 
       {/* Footer */}
       <footer className="footer">
         <div className="container footer-content">
-          <strong>ANNOVA</strong>
+
+          <strong>
+            UBMA NOVA
+          </strong>
 
           <span>
-            © {currentYear} ANNOVA — Tous droits réservés.
+            © {currentYear} UBMA NOVA — Tous droits réservés.
           </span>
 
           <span>
             Plateforme de gestion des événements scientifiques
           </span>
+
         </div>
       </footer>
+
     </main>
   );
 }

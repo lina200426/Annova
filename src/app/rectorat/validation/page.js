@@ -499,7 +499,7 @@ export default function ValidationRectorat() {
         )}
 
         <footer className="py-10 text-center text-xs text-gray-400">
-          © {new Date().getFullYear()} ANNOVA — Espace Rectorat
+          © {new Date().getFullYear()} UBMA NOVA — Espace Rectorat
         </footer>
       </div>
     </main>

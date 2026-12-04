@@ -695,7 +695,7 @@ export default function MesManifestations() {
         )}
 
         <footer className="py-10 text-center text-xs text-gray-400">
-          © {new Date().getFullYear()} ANNOVA — Espace Organisateur
+          © {new Date().getFullYear()} UBMA NOVA — Espace Organisateur
         </footer>
       </div>
     </main>

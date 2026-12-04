@@ -692,7 +692,7 @@ export default function CreationManifestation() {
 
           {/* Footer */}
           <footer className="py-10 text-center text-xs leading-6 text-gray-400">
-            © {new Date().getFullYear()} ANNOVA — Plateforme de gestion
+            © {new Date().getFullYear()} UBMA NOVA — Plateforme de gestion
             des manifestations scientifiques
           </footer>
 

@@ -3,6 +3,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
+
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, onSnapshot } from "firebase/firestore";
 
@@ -46,7 +48,10 @@ export default function Header() {
             );
           },
           (error) => {
-            console.error("Erreur de récupération du profil :", error);
+            console.error(
+              "Erreur de récupération du profil :",
+              error
+            );
           }
         );
       }
@@ -71,42 +76,72 @@ export default function Header() {
   return (
     <header className="navbar">
       <div className="container nav-content">
+
         {/* Logo */}
         <Link href="/" className="logo">
-          <div className="logo-icon">A</div>
+
+          <Image
+            src="/images/university-logo.png"
+            alt="Logo de l'université"
+            width={55}
+            height={55}
+            priority
+            className="object-contain"
+          />
 
           <div>
-            <div className="logo-name">ANNOVA</div>
+            <div className="logo-name">
+            UBMA NOVA
+            </div>
+
             <div className="logo-subtitle">
               SCIENTIFIC EVENTS PLATFORM
             </div>
           </div>
+
         </Link>
 
         {/* Navigation */}
         <nav className="nav-links">
-          <a href="/#accueil">Accueil</a>
-          <a href="/#fonctionnalites">Fonctionnalités</a>
-          <a href="/#apropos">À propos</a>
+
+          <a href="/#accueil">
+            Accueil
+          </a>
+
+          <a href="/#fonctionnalites">
+            Fonctionnalités
+          </a>
+
+          <a href="/#apropos">
+            À propos
+          </a>
 
           {!mounted ? (
             <span className="btn btn-primary">
               Se connecter
             </span>
           ) : currentUser ? (
-            <Link href="/profile" className="btn btn-primary">
+            <Link
+              href="/profile"
+              className="btn btn-primary"
+            >
               <span className="flex flex-col items-start">
                 <span>{displayName}</span>
+
                 <span className="text-xs font-medium opacity-90">
                   {displayProfile}
                 </span>
               </span>
             </Link>
           ) : (
-            <Link href="/auth" className="btn btn-primary">
+            <Link
+              href="/auth"
+              className="btn btn-primary"
+            >
               Se connecter
             </Link>
           )}
+
         </nav>
       </div>
     </header>
