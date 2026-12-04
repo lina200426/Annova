@@ -1,69 +1,210 @@
-import Image from "next/image";
+
+import Link from "next/link";
+
+const features = [
+  {
+    icon: "📅",
+    title: "Gestion des événements",
+    description:
+      "Créez, modifiez et soumettez vos événements scientifiques pour validation.",
+  },
+  {
+    icon: "✓",
+    title: "Circuit de validation",
+    description:
+      "Un processus structuré de validation par la faculté et le rectorat.",
+  },
+  {
+    icon: "🌐",
+    title: "Publication publique",
+    description:
+      "Publiez vos événements et partagez leurs informations avec la communauté.",
+  },
+  {
+    icon: "📊",
+    title: "Suivi des événements",
+    description:
+      "Suivez le statut de vos demandes et consultez les décisions de validation.",
+  },
+  {
+    icon: "🎓",
+    title: "Espace universitaire",
+    description:
+      "Une plateforme centralisée dédiée aux activités scientifiques universitaires.",
+  },
+  {
+    icon: "🔒",
+    title: "Accès sécurisé",
+    description:
+      "Des espaces et des autorisations adaptés aux responsabilités de chaque utilisateur.",
+  },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.js
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main>
+      {/* Navigation */}
+      <header className="navbar">
+        <div className="container nav-content">
+          <Link href="/" className="logo">
+            <div className="logo-icon">A</div>
+            <div>
+              <div className="logo-name">ANNOVA</div>
+              <div className="logo-subtitle">
+                SCIENTIFIC EVENTS PLATFORM
+              </div>
+            </div>
+          </Link>
+
+          <nav className="nav-links">
+            <a href="#accueil">Accueil</a>
+            <a href="#fonctionnalites">Fonctionnalités</a>
+            <a href="#apropos">À propos</a>
+            <a href="/auth" className="btn btn-primary">
+  Se connecter
+</a>
+          </nav>
+        </div>
+      </header>
+
+      {/* Hero */}
+      <section className="hero" id="accueil">
+        <div className="container hero-content">
+          <div>
+            <span className="hero-label">
+              PLATEFORME UNIVERSITAIRE
+            </span>
+
+            <h1>
+              Organisez vos événements
+              <span> scientifiques </span>
+              en toute simplicité.
+            </h1>
+
+            <p className="hero-description">
+              ANNOVA facilite la création, la gestion et la validation
+              des événements scientifiques au sein de votre université.
+              Une plateforme centralisée pour connecter les acteurs
+              de la recherche et de l&apos;innovation.
+            </p>
+
+            <div className="hero-actions">
+            <a href="/auth" className="btn btn-primary">
+  Commencer maintenant →
+</a>
+
+              <a href="#fonctionnalites" className="btn btn-outline">
+                Découvrir la plateforme
+              </a>
+            </div>
+          </div>
+
+          {/* Illustration */}
+          <div className="hero-visual">
+            <div className="visual-card">
+              <div className="visual-top">
+                <div className="logo">
+                  <div className="logo-icon">A</div>
+                  <div className="logo-name">ANNOVA</div>
+                </div>
+
+                <span className="visual-badge">
+                  Plateforme active
+                </span>
+              </div>
+
+              <h3>Gestion des événements</h3>
+
+              <p>
+                De la création à la validation finale,
+                gérez vos événements scientifiques depuis
+                un seul espace.
+              </p>
+
+              <div className="visual-line">
+                <span />
+              </div>
+
+              <div className="visual-footer">
+                <span>Processus de validation</span>
+                <strong>72%</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* About */}
+      <section className="features" id="apropos">
+        <div className="container">
+          <div className="section-heading">
+            <h2>Bienvenue sur ANNOVA</h2>
+
+            <p>
+              Une solution numérique conçue pour simplifier
+              l&apos;organisation et le suivi des événements
+              scientifiques universitaires.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Features */}
+      <section className="features" id="fonctionnalites">
+        <div className="container">
+          <div className="section-heading">
+            <h2>Nos fonctionnalités</h2>
+
+            <p>
+              Découvrez les outils qui facilitent la gestion
+              de vos activités scientifiques.
+            </p>
+          </div>
+
+          <div className="features-grid">
+            {features.map((feature) => (
+              <article className="feature-card" key={feature.title}>
+                <div className="feature-icon">
+                  {feature.icon}
+                </div>
+
+                <h3>{feature.title}</h3>
+
+                <p>{feature.description}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Call to action */}
+      <section className="cta">
+        <div className="container">
+          <h2>Prêt à rejoindre ANNOVA ?</h2>
+
+          <p>
+            Accédez à votre espace et participez à la gestion
+            des événements scientifiques.
           </p>
+
+          <Link href="/auth" className="btn">
+            Accéder à mon espace →
+          </Link>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      {/* Footer */}
+      <footer className="footer">
+        <div className="container footer-content">
+          <strong>ANNOVA</strong>
+
+          <span>
+            © 2026 ANNOVA — Tous droits réservés.
+          </span>
+
+          <span>Plateforme de gestion des événements scientifiques</span>
         </div>
-      </main>
-    </div>
+      </footer>
+    </main>
   );
 }
