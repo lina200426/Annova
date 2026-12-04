@@ -1,6 +1,17 @@
 
-import Link from "next/link";
+"use client";
 
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+
+import {
+  collection,
+  query,
+  where,
+  onSnapshot,
+} from "firebase/firestore";
+
+import { db } from "@/lib/firebase";
 import Header from "@/components/layout/Header";
 import Button from "@/components/ui/Button";
 
@@ -44,6 +55,48 @@ const features = [
 ];
 
 export default function Home() {
+  const router = useRouter();
+
+  const [events, setEvents] = useState([]);
+  const [loadingEvents, setLoadingEvents] = useState(true);
+  const [eventsError, setEventsError] = useState("");
+
+  // Récupération des événements validés définitivement
+  useEffect(() => {
+    const eventsQuery = query(
+      collection(db, "events"),
+      where("status", "==", "validation_final")
+    );
+
+    const unsubscribe = onSnapshot(
+      eventsQuery,
+      (snapshot) => {
+        const eventsList = snapshot.docs.map((item) => ({
+          id: item.id,
+          ...item.data(),
+        }));
+
+        eventsList.sort((a, b) => {
+          const dateA = a.startDate || "";
+          const dateB = b.startDate || "";
+          return dateA.localeCompare(dateB);
+        });
+
+        setEvents(eventsList);
+        setLoadingEvents(false);
+      },
+      (error) => {
+        console.error("Erreur de chargement des événements :", error);
+        setEventsError(
+          "Impossible de charger les événements pour le moment."
+        );
+        setLoadingEvents(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, []);
+
   return (
     <main>
       {/* Navigation */}
@@ -71,11 +124,18 @@ export default function Home() {
             </p>
 
             <div className="hero-actions">
-              <Button href="/auth">
+              <Button onClick={() => router.push("/auth")}>
                 Commencer maintenant →
               </Button>
 
-              <Button href="#fonctionnalites" variant="outline">
+              <Button
+                onClick={() =>
+                  document
+                    .getElementById("fonctionnalites")
+                    ?.scrollIntoView({ behavior: "smooth" })
+                }
+                variant="outline"
+              >
                 Découvrir la plateforme
               </Button>
             </div>
@@ -131,6 +191,104 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Événements publics */}
+      <section className="features" id="evenements">
+        <div className="container">
+          <div className="section-heading">
+            <h2>Événements scientifiques</h2>
+
+            <p>
+              Découvrez les événements officiellement validés
+              par le Rectorat et ouverts à la communauté scientifique.
+            </p>
+          </div>
+
+          {loadingEvents ? (
+            <div className="py-12 text-center">
+              <p className="text-sm font-medium text-gray-500">
+                Chargement des événements...
+              </p>
+            </div>
+          ) : eventsError ? (
+            <div className="rounded-xl border border-red-100 bg-white p-6 text-center">
+              <p className="text-sm text-red-600">
+                {eventsError}
+              </p>
+            </div>
+          ) : events.length === 0 ? (
+            <div className="rounded-2xl border border-gray-100 bg-white px-6 py-12 text-center shadow-sm">
+              <div className="mb-4 text-4xl">📅</div>
+
+              <h3 className="text-lg font-bold text-[#142B4A]">
+                Aucun événement publié pour le moment
+              </h3>
+
+              <p className="mt-2 text-sm text-gray-500">
+                Les événements apparaîtront ici après leur validation finale
+                par le Rectorat.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {events.map((event) => (
+                <article
+                  key={event.id}
+                  className="flex flex-col rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg"
+                >
+                  <div className="mb-4 flex items-center justify-between gap-3">
+                    <span className="rounded-full bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700">
+                      ✓ Événement validé
+                    </span>
+
+                    <span className="text-xs text-gray-400">
+                      {event.type || "Événement scientifique"}
+                    </span>
+                  </div>
+
+                  <h3 className="text-lg font-extrabold leading-7 text-[#142B4A]">
+                    {event.title || "Sans titre"}
+                  </h3>
+
+                  <div className="mt-5 flex-1 space-y-3 text-sm text-gray-500">
+                    <p>
+                      <span className="mr-2">📅</span>
+                      Début : {event.startDate || "Non précisée"}
+                    </p>
+
+                    <p>
+                      <span className="mr-2">📅</span>
+                      Fin : {event.endDate || "Non précisée"}
+                    </p>
+
+                    <p>
+                      <span className="mr-2">📍</span>
+                      {event.location || "Lieu non précisé"}
+                    </p>
+
+                    <p>
+                      <span className="mr-2">👤</span>
+                      {event.organizer || "Organisateur non précisé"}
+                    </p>
+                  </div>
+
+                  {event.objectives && (
+                    <div className="mt-5 border-t border-gray-100 pt-4">
+                      <p className="mb-2 text-xs font-bold uppercase tracking-wide text-gray-400">
+                        Objectifs scientifiques
+                      </p>
+
+                      <p className="text-sm leading-6 text-gray-600">
+                        {event.objectives}
+                      </p>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
       {/* Features */}
       <section className="features" id="fonctionnalites">
         <div className="container">
@@ -169,7 +327,7 @@ export default function Home() {
             des événements scientifiques.
           </p>
 
-          <Button href="/auth">
+          <Button onClick={() => router.push("/auth")}>
             Accéder à mon espace →
           </Button>
         </div>
@@ -181,7 +339,7 @@ export default function Home() {
           <strong>ANNOVA</strong>
 
           <span>
-            © 2026 ANNOVA — Tous droits réservés.
+            © {new Date().getFullYear()} ANNOVA — Tous droits réservés.
           </span>
 
           <span>

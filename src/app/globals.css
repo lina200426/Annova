@@ -2,6 +2,10 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
 
+/* =====================================
+   1. GLOBAL SETTINGS
+===================================== */
+
 :root {
   --navy: #142b4a;
   --blue: #2864a6;
@@ -12,20 +16,37 @@
   --muted: #718096;
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
 html {
   scroll-behavior: smooth;
+  width: 100%;
+  min-height: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
   background: var(--background);
   color: var(--text);
   font-family: "Inter", Arial, sans-serif;
+  overflow-x: hidden;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
 }
 
 a {
@@ -33,20 +54,23 @@ a {
   text-decoration: none;
 }
 
-button {
-  font: inherit;
-  cursor: pointer;
+img,
+svg {
+  max-width: 100%;
 }
 
 .container {
-  width: min(1160px, 90%);
-  margin: auto;
+  width: min(1160px, calc(100% - 40px));
+  margin-inline: auto;
 }
 
-/* NAVBAR */
+/* =====================================
+   2. NAVBAR - LANDING PAGE
+===================================== */
 
 .navbar {
-  height: 82px;
+  width: 100%;
+  min-height: 82px;
   background: white;
   display: flex;
   align-items: center;
@@ -60,6 +84,7 @@ button {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 25px;
 }
 
 .logo {
@@ -71,6 +96,7 @@ button {
 .logo-icon {
   width: 43px;
   height: 43px;
+  flex-shrink: 0;
   background: var(--navy);
   color: white;
   border-radius: 12px;
@@ -101,11 +127,17 @@ button {
   font-weight: 500;
 }
 
+.nav-links a {
+  transition: color 0.2s ease;
+}
+
 .nav-links a:hover {
   color: var(--teal);
 }
 
-/* BUTTONS */
+/* =====================================
+   3. BUTTONS - LANDING PAGE
+===================================== */
 
 .btn {
   display: inline-flex;
@@ -140,7 +172,9 @@ button {
   color: var(--teal);
 }
 
-/* HERO */
+/* =====================================
+   4. HERO
+===================================== */
 
 .hero {
   padding: 100px 0 90px;
@@ -261,7 +295,9 @@ button {
   font-size: 12px;
 }
 
-/* FEATURES */
+/* =====================================
+   5. FEATURES
+===================================== */
 
 .features {
   padding: 85px 0;
@@ -329,7 +365,9 @@ button {
   font-size: 13px;
 }
 
-/* CTA */
+/* =====================================
+   6. CTA
+===================================== */
 
 .cta {
   padding: 65px 0;
@@ -358,7 +396,9 @@ button {
   background: #119889;
 }
 
-/* FOOTER */
+/* =====================================
+   7. FOOTER
+===================================== */
 
 .footer {
   background: #10233d;
@@ -374,79 +414,28 @@ button {
   gap: 15px;
 }
 
-/* ANIMATIONS */
+/* =====================================
+   8. ANIMATIONS
+===================================== */
 
 @keyframes float {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0);
   }
+
   50% {
     transform: translateY(-12px);
   }
 }
 
-/* RESPONSIVE */
-
-@media (max-width: 850px) {
-  .hero-content {
-    grid-template-columns: 1fr;
-    gap: 40px;
-  }
-
-  .hero {
-    padding: 65px 0;
-  }
-
-  .features-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .nav-links {
-    gap: 14px;
-  }
-}
-
-@media (max-width: 600px) {
-  .navbar {
-    height: auto;
-    padding: 15px 0;
-  }
-
-  .nav-content {
-    flex-wrap: wrap;
-    gap: 15px;
-  }
-
-  .nav-links {
-    width: 100%;
-    justify-content: space-between;
-    font-size: 12px;
-  }
-
-  .hero h1 {
-    font-size: 39px;
-  }
-
-  .features-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .section-heading h2 {
-    font-size: 27px;
-  }
-
-  .footer-content {
-    flex-direction: column;
-    text-align: center;
-  }
-}
-
-/* =========================
-   AUTHENTICATION - ANNOVA
-========================= */
+/* =====================================
+   9. AUTHENTICATION PAGE
+===================================== */
 
 .auth-page {
   min-height: 100vh;
+  width: 100%;
   background: #f5f7fa;
   padding: 25px 5%;
   position: relative;
@@ -598,7 +587,9 @@ button {
   opacity: 0.5;
 }
 
-/* FORM CARD */
+/* =====================================
+   10. AUTH FORM CARD
+===================================== */
 
 .auth-form-section {
   width: 100%;
@@ -608,18 +599,20 @@ button {
 
 .auth-card-wrapper {
   width: 100%;
-  perspective: 1300px;
+  max-width: 480px;
+  height: 760px;
+  perspective: 1200px;
 }
 
 .auth-card {
   width: 100%;
-  min-height: 610px;
+  height: 100%;
   position: relative;
 }
 
 .auth-card-inner {
   width: 100%;
-  min-height: 610px;
+  height: 100%;
   position: relative;
   transform-style: preserve-3d;
   transition: transform 0.85s cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -632,11 +625,16 @@ button {
 .auth-face {
   position: absolute;
   inset: 0;
-  padding: 38px;
+  width: 100%;
+  height: 100%;
+  padding: 32px 34px;
   border: 1px solid #e8edf3;
   border-radius: 22px;
   background: white;
   box-shadow: 0 20px 60px #142b4a12;
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
@@ -646,7 +644,7 @@ button {
 }
 
 .auth-heading {
-  margin-bottom: 28px;
+  margin-bottom: 20px;
 }
 
 .auth-heading h2 {
@@ -661,19 +659,27 @@ button {
   line-height: 1.7;
 }
 
+/* =====================================
+   11. AUTH FORM FIELDS
+===================================== */
+
 .auth-form {
+  width: 100%;
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
 }
 
 .auth-form label {
+  display: block;
   color: #33465e;
   font-size: 12px;
   font-weight: 700;
-  margin-bottom: 8px;
+  margin-bottom: 7px;
 }
 
-.auth-form input {
+.auth-form input,
+.auth-form select {
   width: 100%;
   height: 46px;
   border: 1px solid #e1e7ee;
@@ -686,9 +692,11 @@ button {
   margin-bottom: 17px;
   transition: 0.2s;
   background: #fcfdff;
+  box-sizing: border-box;
 }
 
-.auth-form input:focus {
+.auth-form input:focus,
+.auth-form select:focus {
   border-color: #18a999;
   box-shadow: 0 0 0 3px #18a99918;
   background: white;
@@ -698,8 +706,12 @@ button {
   color: #a6b1bf;
 }
 
+/* =====================================
+   12. AUTH BUTTONS
+===================================== */
+
 .auth-submit {
-  height: 49px;
+  min-height: 49px;
   width: 100%;
   margin-top: 7px;
   border: none;
@@ -788,7 +800,39 @@ button {
   margin-top: 22px;
 }
 
-/* RESPONSIVE */
+/* AUTH SCROLLBAR */
+
+.auth-face::-webkit-scrollbar {
+  width: 5px;
+}
+
+.auth-face::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 10px;
+}
+
+/* =====================================
+   13. RESPONSIVE
+===================================== */
+
+@media (max-width: 850px) {
+  .hero-content {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  .hero {
+    padding: 65px 0;
+  }
+
+  .features-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .nav-links {
+    gap: 14px;
+  }
+}
 
 @media (max-width: 900px) {
   .auth-layout {
@@ -818,18 +862,52 @@ button {
   }
 }
 
+@media (max-width: 600px) {
+  .navbar {
+    min-height: auto;
+    padding: 15px 0;
+  }
+
+  .nav-content {
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+
+  .nav-links {
+    width: 100%;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+
+  .hero h1 {
+    font-size: 39px;
+  }
+
+  .features-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .section-heading h2 {
+    font-size: 27px;
+  }
+
+  .footer-content {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
 @media (max-width: 520px) {
   .auth-page {
     padding: 20px 5%;
   }
 
-  .auth-face {
-    padding: 25px 20px;
+  .auth-card-wrapper {
+    height: 780px;
   }
 
-  .auth-card,
-  .auth-card-inner {
-    min-height: 630px;
+  .auth-face {
+    padding: 25px 20px;
   }
 
   .auth-heading h2 {
@@ -841,96 +919,20 @@ button {
   }
 }
 
+/* =====================================
+   14. ACCESSIBILITY
+===================================== */
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .auth-card-inner {
     transition: none;
   }
-}
-.auth-form select {
-  width: 100%;
-  height: 46px;
-  border: 1px solid #e1e7ee;
-  border-radius: 8px;
-  padding: 0 14px;
-  color: #26364a;
-  background: #fcfdff;
-  font-family: inherit;
-  font-size: 12px;
-  margin-bottom: 17px;
-  outline: none;
-}
 
-.auth-form select:focus {
-  border-color: #18a999;
-}
-
-/* Fix auth card overflow */
-.auth-card-wrapper {
-  width: 100%;
-  max-width: 480px;
-  height: 760px;
-  perspective: 1200px;
-}
-
-.auth-card {
-  width: 100%;
-  height: 100%;
-  position: relative;
-}
-
-.auth-card-inner {
-  width: 100%;
-  height: 100%;
-}
-
-.auth-face {
-  width: 100%;
-  height: 100%;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 32px 34px;
-  box-sizing: border-box;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-
-.auth-form {
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.auth-form label {
-  display: block;
-  margin-bottom: 7px;
-}
-
-.auth-form input,
-.auth-form select {
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.auth-heading {
-  margin-bottom: 20px;
-}
-
-/* Scrollbar */
-.auth-face::-webkit-scrollbar {
-  width: 5px;
-}
-
-.auth-face::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 10px;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-  .auth-card-wrapper {
-    height: 780px;
-  }
-
-  .auth-face {
-    padding: 25px 20px;
+  .visual-card {
+    animation: none;
   }
 }

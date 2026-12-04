@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { onAuthStateChanged } from "firebase/auth";
 
@@ -14,6 +14,10 @@ import {
 } from "firebase/firestore";
 
 import { auth, db } from "@/lib/firebase";
+
+// Components
+import Header from "@/components/layout/Header";
+import Button from "@/components/ui/Button";
 
 // Informations initiales
 const initialForm = {
@@ -46,45 +50,51 @@ export default function CreationManifestation() {
   const [saveMessage, setSaveMessage] = useState("");
   const [errors, setErrors] = useState({});
 
-  const draftRef = useRef(null);
-  const saveTimeout = useRef(null);
-  const readyToSave = useRef(false);
+  // Référence du document Firestore
+  const [eventId, setEventId] = useState(null);
 
   // Authentification et chargement du profil
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      if (!currentUser) {
-        router.push("/auth");
-        setLoading(false);
-        return;
+    const unsubscribe = onAuthStateChanged(
+      auth,
+      async (currentUser) => {
+        if (!currentUser) {
+          router.push("/auth");
+          setLoading(false);
+          return;
+        }
+
+        setUser(currentUser);
+
+        try {
+          const userDoc = await getDoc(
+            doc(db, "users", currentUser.uid)
+          );
+
+          const userData = userDoc.exists()
+            ? userDoc.data()
+            : {};
+
+          setForm((previous) => ({
+            ...previous,
+            organizer:
+              userData.fullName ||
+              currentUser.displayName ||
+              currentUser.email ||
+              "",
+          }));
+        } catch (error) {
+          console.error(
+            "Erreur de chargement du profil :",
+            error
+          );
+        } finally {
+          setLoading(false);
+        }
       }
+    );
 
-      setUser(currentUser);
-
-      try {
-        const userDoc = await getDoc(doc(db, "users", currentUser.uid));
-        const userData = userDoc.exists() ? userDoc.data() : {};
-
-        setForm((previous) => ({
-          ...previous,
-          organizer:
-            userData.fullName ||
-            currentUser.displayName ||
-            currentUser.email ||
-            "",
-        }));
-      } catch (error) {
-        console.error("Erreur de chargement du profil :", error);
-      } finally {
-        readyToSave.current = true;
-        setLoading(false);
-      }
-    });
-
-    return () => {
-      unsubscribe();
-      clearTimeout(saveTimeout.current);
-    };
+    return () => unsubscribe();
   }, [router]);
 
   // Validation du formulaire
@@ -162,88 +172,113 @@ export default function CreationManifestation() {
     setSaveMessage("");
   };
 
-  // Sauvegarde du brouillon dans Firestore
-  const saveDraft = useCallback(
-    async (data) => {
-      if (!user) return;
+  // Fonction commune pour enregistrer dans Firestore
+  const saveEvent = async (status) => {
+    if (!user) {
+      setSaveMessage(
+        "Vous devez être connecté pour continuer."
+      );
+      return false;
+    }
 
-      try {
-        setSaving(true);
-        setSaveMessage("");
+    try {
+      setSaving(true);
+      setSaveMessage("");
 
-        const isNewDraft = !draftRef.current;
+      // Créer un document uniquement la première fois
+      const currentEventRef = eventId
+        ? doc(db, "events", eventId)
+        : doc(collection(db, "events"));
 
-        if (isNewDraft) {
-          draftRef.current = doc(collection(db, "events"));
-        }
+      const eventData = {
+        ...form,
 
-        const draftData = {
-          ...data,
-          estimatedBudget:
-            data.estimatedBudget === ""
-              ? null
-              : Number(data.estimatedBudget),
-          createdBy: user.uid,
-          organizerEmail: user.email || "",
-          status: "draft",
-          updatedAt: serverTimestamp(),
-        };
+        estimatedBudget:
+          form.estimatedBudget === ""
+            ? null
+            : Number(form.estimatedBudget),
 
-        if (isNewDraft) {
-          draftData.createdAt = serverTimestamp();
-        }
+        createdBy: user.uid,
+        organizerEmail: user.email || "",
 
-        await setDoc(
-          draftRef.current,
-          draftData,
-          { merge: true }
-        );
+        status: status,
+        updatedAt: serverTimestamp(),
+      };
 
-        setSaveMessage(
-          "Brouillon enregistré automatiquement."
-        );
-      } catch (error) {
-        console.error("Erreur de sauvegarde :", error);
-
-        setSaveMessage(
-          "Erreur lors de la sauvegarde. Veuillez réessayer."
-        );
-      } finally {
-        setSaving(false);
+      // Ajouter la date de création uniquement au premier enregistrement
+      if (!eventId) {
+        eventData.createdAt = serverTimestamp();
       }
-    },
-    [user]
-  );
 
-  // Sauvegarde automatique après modification
-  useEffect(() => {
-    if (!user || loading || !readyToSave.current) return;
+      // Ajouter la date d'envoi lors de la demande
+      if (status === "pending_n2") {
+        eventData.submittedAt = serverTimestamp();
+      }
 
-    clearTimeout(saveTimeout.current);
+      await setDoc(
+        currentEventRef,
+        eventData,
+        { merge: true }
+      );
 
-    saveTimeout.current = setTimeout(() => {
-      saveDraft(form);
-    }, 1200);
+      // Conserver le même ID pour les prochains enregistrements
+      if (!eventId) {
+        setEventId(currentEventRef.id);
+      }
 
-    return () => clearTimeout(saveTimeout.current);
-  }, [form, user, loading, saveDraft]);
+      return true;
 
-  // Validation et enregistrement manuel
-  const handleSubmit = async (e) => {
+    } catch (error) {
+      console.error(
+        "Erreur d'enregistrement :",
+        error
+      );
+
+      setSaveMessage(
+        "Une erreur est survenue. Veuillez réessayer."
+      );
+
+      return false;
+
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Bouton : Enregistrer le brouillon
+  const handleSaveDraft = async () => {
+    const success = await saveEvent("draft");
+
+    if (success) {
+      setSaveMessage(
+        "Votre brouillon a été enregistré avec succès."
+      );
+    }
+  };
+
+  // Bouton : Envoyer la demande
+  const handleSendRequest = async (e) => {
     e.preventDefault();
 
     const validationErrors = validateForm(form);
+
     setErrors(validationErrors);
 
     if (Object.keys(validationErrors).length > 0) {
       setSaveMessage(
-        "Veuillez corriger les champs obligatoires."
+        "Veuillez corriger les champs obligatoires avant l'envoi."
       );
+
       return;
     }
 
-    clearTimeout(saveTimeout.current);
-    await saveDraft(form);
+    const success = await saveEvent("pending_n2");
+
+    if (success) {
+      setSaveMessage(
+        "Votre demande a été envoyée au Doyen (N2) pour validation."
+      );
+    }
   };
 
   // Écran de chargement
@@ -267,44 +302,21 @@ export default function CreationManifestation() {
   const errorClass =
     "mt-2.5 text-xs font-medium text-red-500";
 
-  // Espacement intérieur des cartes
   const sectionClass =
     "w-full rounded-2xl border border-gray-100 bg-white p-8 shadow-sm sm:p-10 lg:p-14";
 
-  // Espacement entre le titre et les champs
   const sectionHeaderClass =
     "mb-10 flex items-start gap-5 border-b border-gray-100 pb-8";
 
-  // Espacement horizontal et vertical entre les champs
   const gridClass =
     "grid w-full grid-cols-1 gap-x-12 gap-y-9 md:grid-cols-2";
 
   return (
     <main className="min-h-screen w-full overflow-x-hidden bg-[#F5F7FA]">
 
-      {/* Header */}
-      <header className="w-full border-b border-gray-100 bg-white">
-        <div className="mx-auto flex w-full max-w-[1400px] items-center justify-between px-5 py-5 sm:px-8 lg:px-12">
+      {/* Header réutilisable */}
+      <Header onBack={() => router.back()} />
 
-          <a
-            href="/"
-            className="text-2xl font-extrabold tracking-tight text-[#142B4A]"
-          >
-            ANNOVA<span className="text-[#18A999]">.</span>
-          </a>
-
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-[#142B4A] transition hover:border-[#2864A6] hover:bg-blue-50"
-          >
-            ← Retour
-          </button>
-
-        </div>
-      </header>
-
-      {/* Contenu principal centré */}
       <div className="mx-auto flex w-full justify-center px-4 py-10 sm:px-8 md:py-14 lg:px-12">
 
         <div className="w-full max-w-[1200px]">
@@ -323,15 +335,16 @@ export default function CreationManifestation() {
 
             <p className="mt-4 max-w-2xl text-sm leading-7 text-gray-500">
               Remplissez les informations nécessaires pour proposer
-              une nouvelle manifestation scientifique. Votre
-              progression est sauvegardée automatiquement.
+              une nouvelle manifestation scientifique.
+              Vous pouvez enregistrer votre brouillon ou envoyer
+              directement votre demande pour validation.
             </p>
 
           </div>
 
           {/* Formulaire */}
           <form
-            onSubmit={handleSubmit}
+            onSubmit={handleSendRequest}
             className="flex w-full flex-col gap-8"
           >
 
@@ -383,7 +396,9 @@ export default function CreationManifestation() {
                   </select>
 
                   {errors.type && (
-                    <p className={errorClass}>{errors.type}</p>
+                    <p className={errorClass}>
+                      {errors.type}
+                    </p>
                   )}
                 </div>
 
@@ -404,7 +419,9 @@ export default function CreationManifestation() {
                   />
 
                   {errors.title && (
-                    <p className={errorClass}>{errors.title}</p>
+                    <p className={errorClass}>
+                      {errors.title}
+                    </p>
                   )}
                 </div>
 
@@ -608,10 +625,10 @@ export default function CreationManifestation() {
               </div>
             </section>
 
-            {/* SAUVEGARDE */}
+            {/* ACTIONS */}
             <section className="w-full rounded-2xl border border-[#DCE8F5] bg-[#F0F5FB] p-8 sm:p-10 lg:p-12">
 
-              <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-6">
 
                 <div className="flex min-w-0 items-start gap-4">
 
@@ -621,28 +638,52 @@ export default function CreationManifestation() {
 
                   <div className="min-w-0 pt-1">
                     <h3 className="text-sm font-bold text-[#142B4A]">
-                      Sauvegarde du brouillon
+                      Enregistrement et envoi
                     </h3>
 
-                    <p className="mt-2 max-w-md text-xs leading-6 text-gray-500">
-                      {saving
-                        ? "Enregistrement en cours..."
-                        : saveMessage ||
-                          "Vos modifications sont sauvegardées automatiquement."}
+                    <p className="mt-2 max-w-2xl text-xs leading-6 text-gray-500">
+                      Enregistrez votre proposition comme brouillon
+                      pour la modifier plus tard, ou envoyez-la au
+                      Doyen (N2) pour validation.
                     </p>
                   </div>
 
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="w-full shrink-0 rounded-xl bg-[#2864A6] px-7 py-3.5 text-sm font-bold text-white shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-[#1D4F88] hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-                >
-                  {saving
-                    ? "Enregistrement..."
-                    : "Enregistrer le brouillon"}
-                </button>
+                {/* Message */}
+                {saveMessage && (
+                  <div className="rounded-xl border border-blue-100 bg-white px-5 py-3 text-sm text-[#2864A6]">
+                    {saveMessage}
+                  </div>
+                )}
+
+                {/* Deux boutons */}
+                <div className="flex flex-col justify-end gap-4 sm:flex-row">
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleSaveDraft}
+                    disabled={saving}
+                    className="w-full sm:w-auto"
+                  >
+                    {saving
+                      ? "Enregistrement..."
+                      : "Enregistrer le brouillon"}
+                  </Button>
+
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    disabled={saving}
+                    className="w-full sm:w-auto"
+                  >
+                    {saving
+                      ? "Envoi en cours..."
+                      : "Envoyer la demande"}
+                  </Button>
+
+                </div>
 
               </div>
             </section>
