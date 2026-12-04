@@ -45,14 +45,14 @@ export default function ValidationRectorat() {
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [processingId, setProcessingId] = useState(null);
 
-  // MODE TEST : pas de redirection obligatoire vers /auth
-  // Le Rectorat reçoit uniquement les événements validés par N2.
+  // Charger uniquement les manifestations validées par N2.
   useEffect(() => {
     let unsubscribeEvents = null;
 
     const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       setLoading(true);
+      setMessage("");
 
       if (unsubscribeEvents) {
         unsubscribeEvents();
@@ -75,6 +75,7 @@ export default function ValidationRectorat() {
           eventsList.sort((a, b) => {
             const dateA = a.createdAt?.seconds || 0;
             const dateB = b.createdAt?.seconds || 0;
+
             return dateB - dateA;
           });
 
@@ -83,9 +84,11 @@ export default function ValidationRectorat() {
         },
         (error) => {
           console.error("Erreur de chargement :", error);
+
           setMessage(
             "Impossible de charger les manifestations. Vérifiez les règles Firestore."
           );
+
           setLoading(false);
         }
       );
@@ -100,7 +103,7 @@ export default function ValidationRectorat() {
     };
   }, []);
 
-  // Recherche
+  // Recherche.
   const filteredEvents = useMemo(() => {
     const searchText = search.toLowerCase().trim();
 
@@ -115,15 +118,26 @@ export default function ValidationRectorat() {
     });
   }, [events, search]);
 
-  // Décision finale du Rectorat
+  // Décision finale du Rectorat (N3).
   const handleDecision = async (event, decision) => {
     if (!event || processingId) return;
+
+    // La consultation peut fonctionner en mode test,
+    // mais l'enregistrement d'une décision exige un utilisateur connecté.
+    if (!user) {
+      setMessage(
+        "Vous devez être connecté pour enregistrer une décision du Rectorat."
+      );
+      return;
+    }
 
     const decisionMessages = {
       validation_final:
         "Voulez-vous confirmer la validation finale de cette manifestation ?",
+
       refused:
         "Voulez-vous vraiment refuser cette manifestation ?",
+
       revision:
         "Voulez-vous demander une révision de cette manifestation ?",
     };
@@ -139,7 +153,7 @@ export default function ValidationRectorat() {
       await updateDoc(doc(db, "events", event.id), {
         status: decision,
         n3Decision: decision,
-        decidedByN3: user?.uid || "test-mode",
+        decidedByN3: user.uid,
         n3DecisionAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -149,8 +163,10 @@ export default function ValidationRectorat() {
       const successMessages = {
         validation_final:
           "Validation finale effectuée avec succès.",
+
         refused:
           "La manifestation a été refusée par le Rectorat.",
+
         revision:
           "Une demande de révision a été envoyée à l'organisateur.",
       };
@@ -160,7 +176,7 @@ export default function ValidationRectorat() {
       console.error("Erreur de décision :", error);
 
       setMessage(
-        "Impossible d'enregistrer la décision. Vérifiez les règles Firestore."
+        "Impossible d'enregistrer la décision. Vérifiez les règles Firestore et vos autorisations."
       );
     } finally {
       setProcessingId(null);
@@ -351,7 +367,7 @@ export default function ValidationRectorat() {
           </div>
         </section>
 
-        {/* Fenêtre de décision */}
+        {/* Fenêtre de décision N3 */}
         {selectedEvent && (
           <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#142B4A]/50 p-4">
 
@@ -375,6 +391,8 @@ export default function ValidationRectorat() {
                 <button
                   type="button"
                   onClick={() => setSelectedEvent(null)}
+                  disabled={!!processingId}
+                  aria-label="Fermer"
                   className="rounded-xl px-3 py-2 text-2xl text-gray-400 hover:bg-gray-100"
                 >
                   ×
@@ -529,7 +547,7 @@ function Detail({ label, value }) {
         {label}
       </p>
 
-      <div className="rounded-xl border border-gray-100 bg-[#FAFBFD] px-4 py-3 text-sm leading-6 text-[#142B4A]">
+      <div className="whitespace-pre-line break-words rounded-xl border border-gray-100 bg-[#FAFBFD] px-4 py-3 text-sm leading-6 text-[#142B4A]">
         {value || "Non renseigné"}
       </div>
     </div>

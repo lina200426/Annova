@@ -97,6 +97,11 @@ export default function Home() {
     return () => unsubscribe();
   }, []);
 
+  // Navigation vers la page publique de détail
+  const goToEventDetails = (eventId) => {
+    router.push(`/evenements/${eventId}`);
+  };
+
   return (
     <main>
       {/* Navigation */}
@@ -233,17 +238,11 @@ export default function Home() {
               {events.map((event) => (
                 <article
                   key={event.id}
-                  onClick={() =>
-                    router.push(
-                      `/organisateur/manifestations/${event.id}`
-                    )
-                  }
+                  onClick={() => goToEventDetails(event.id)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      router.push(
-                        `/organisateur/manifestations/${event.id}`
-                      );
+                      goToEventDetails(event.id);
                     }
                   }}
                   role="link"
@@ -298,6 +297,12 @@ export default function Home() {
                       </p>
                     </div>
                   )}
+
+                  <div className="mt-5 border-t border-gray-100 pt-4">
+                    <span className="text-sm font-bold text-[#2864A6]">
+                      Voir les détails →
+                    </span>
+                  </div>
                 </article>
               ))}
             </div>
