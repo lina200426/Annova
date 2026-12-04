@@ -180,7 +180,7 @@ export default function Home() {
       <section className="features" id="apropos">
         <div className="container">
           <div className="section-heading">
-            <h2>Bienvenue sur ANNOVA</h2>
+            <h2>Bienvenue sur UBMA NOVA</h2>
 
             <p>
               Une solution numérique conçue pour simplifier
@@ -233,7 +233,23 @@ export default function Home() {
               {events.map((event) => (
                 <article
                   key={event.id}
-                  className="flex flex-col rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg"
+                  onClick={() =>
+                    router.push(
+                      `/organisateur/manifestations/${event.id}`
+                    )
+                  }
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      router.push(
+                        `/organisateur/manifestations/${event.id}`
+                      );
+                    }
+                  }}
+                  role="link"
+                  tabIndex={0}
+                  aria-label={`Voir les détails de ${event.title || "cet événement"}`}
+                  className="flex cursor-pointer flex-col rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-[#2864A6] hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[#2864A6]"
                 >
                   <div className="mb-4 flex items-center justify-between gap-3">
                     <span className="rounded-full bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700">
