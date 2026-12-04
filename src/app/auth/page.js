@@ -87,7 +87,7 @@ export default function AuthPage() {
           password
         );
 
-        router.push("/dashboard");
+        router.push("/profile");
       }
 
       // CRÉATION DE COMPTE
@@ -121,7 +121,7 @@ export default function AuthPage() {
           createdAt: serverTimestamp(),
         });
 
-        router.push("/dashboard");
+        router.push("/profile");
       }
     } catch (err) {
       const messages = {

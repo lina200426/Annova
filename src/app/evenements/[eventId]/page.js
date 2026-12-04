@@ -3,6 +3,8 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+
 import { doc, getDoc } from "firebase/firestore";
 
 import { db } from "@/lib/firebase";
@@ -10,6 +12,37 @@ import Header from "@/components/layout/Header";
 import Button from "@/components/ui/Button";
 
 const N3_APPROVED_STATUS = "validation_final";
+
+// الحصول على تاريخ اليوم بصيغة YYYY-MM-DD
+function getToday() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+// تحويل التاريخ إلى صيغة YYYY-MM-DD
+function getDateValue(value) {
+  if (!value) return "";
+
+  if (typeof value === "string") {
+    return value.slice(0, 10);
+  }
+
+  if (value?.toDate) {
+    const date = value.toDate();
+
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+  }
+
+  return "";
+}
 
 export default function PublicEventDetails() {
   const router = useRouter();
@@ -86,10 +119,21 @@ export default function PublicEventDetails() {
   }, [eventId]);
 
   // Vérifier si l'appel à communications est publié.
-  const isCallPublished =
-    event?.callForPapers?.status === "published";
-
   const call = event?.callForPapers;
+
+  const isCallPublished =
+    call?.status === "published";
+
+  // Vérifier si la période de soumission est ouverte.
+  const today = getToday();
+
+  const openingDate = getDateValue(call?.openingDate);
+  const deadline = getDateValue(call?.submissionDeadline);
+
+  const isSubmissionOpen =
+    isCallPublished &&
+    (!openingDate || today >= openingDate) &&
+    (!deadline || today <= deadline);
 
   // Chargement.
   if (loading) {
@@ -168,29 +212,10 @@ export default function PublicEventDetails() {
           </p>
 
           <div className="mt-8 grid gap-4 border-t border-gray-100 pt-6 sm:grid-cols-2 lg:grid-cols-4">
-            <InfoItem
-              icon="📅"
-              label="Date de début"
-              value={event.startDate}
-            />
-
-            <InfoItem
-              icon="📅"
-              label="Date de fin"
-              value={event.endDate}
-            />
-
-            <InfoItem
-              icon="📍"
-              label="Lieu"
-              value={event.location}
-            />
-
-            <InfoItem
-              icon="👤"
-              label="Organisateur"
-              value={event.organizer}
-            />
+            <InfoItem icon="📅" label="Date de début" value={event.startDate} />
+            <InfoItem icon="📅" label="Date de fin" value={event.endDate} />
+            <InfoItem icon="📍" label="Lieu" value={event.location} />
+            <InfoItem icon="👤" label="Organisateur" value={event.organizer} />
           </div>
         </section>
 
@@ -229,8 +254,20 @@ export default function PublicEventDetails() {
           </div>
         </section>
 
+        {/* Bouton de gestion du comité scientifique */}
+        <div className="mb-8 flex justify-end">
+          <Link
+            href={`/organisateur/manifestations/${event.id}/comite`}
+            className="inline-flex items-center justify-center rounded-xl bg-[#2864A6] px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#1D4F87]"
+          >
+            👥 Gérer le comité scientifique →
+          </Link>
+        </div>
+
         {/* Appel à communications public */}
         <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+
+          {/* En-tête de l'appel */}
           <div className="border-b border-gray-100 p-6 sm:p-8">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -270,14 +307,21 @@ export default function PublicEventDetails() {
 
                 {Array.isArray(call.themes) && call.themes.length > 0 ? (
                   <div className="flex flex-wrap gap-3">
-                    {call.themes.map((theme, index) => (
-                      <span
-                        key={`${theme}-${index}`}
-                        className="rounded-full bg-blue-50 px-4 py-2 text-sm font-semibold text-[#2864A6]"
-                      >
-                        {theme}
-                      </span>
-                    ))}
+                    {call.themes.map((theme, index) => {
+                      const themeName =
+                        typeof theme === "string"
+                          ? theme
+                          : theme.title || theme.name || theme.label || "";
+
+                      return (
+                        <span
+                          key={`${themeName}-${index}`}
+                          className="rounded-full bg-blue-50 px-4 py-2 text-sm font-semibold text-[#2864A6]"
+                        >
+                          {themeName}
+                        </span>
+                      );
+                    })}
                   </div>
                 ) : (
                   <p className="text-sm text-gray-500">
@@ -296,19 +340,19 @@ export default function PublicEventDetails() {
                   <InfoItem
                     icon="📂"
                     label="Ouverture de l'appel"
-                    value={call.openingDate}
+                    value={openingDate || null}
                   />
 
                   <InfoItem
                     icon="⏳"
                     label="Date limite"
-                    value={call.submissionDeadline}
+                    value={deadline || null}
                   />
 
                   <InfoItem
                     icon="📢"
                     label="Notification des décisions"
-                    value={call.notificationDate}
+                    value={getDateValue(call.notificationDate) || null}
                   />
                 </div>
               </div>
@@ -363,6 +407,39 @@ export default function PublicEventDetails() {
                 </div>
               )}
 
+              {/* Bouton de soumission */}
+              <div className="border-t border-gray-100 pt-8">
+                {isSubmissionOpen ? (
+                  <div className="rounded-2xl bg-blue-50 p-6 text-center">
+                    <h3 className="text-lg font-extrabold text-[#142B4A]">
+                      Vous souhaitez participer ?
+                    </h3>
+
+                    <p className="mt-2 text-sm leading-6 text-gray-600">
+                      Soumettez votre communication scientifique
+                      en remplissant le formulaire de participation.
+                    </p>
+
+                    <Link
+                      href={`/auteur/soumission/${event.id}`}
+                      className="mt-5 inline-flex items-center justify-center rounded-xl bg-[#2864A6] px-7 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#1D4F87]"
+                    >
+                      Soumettre une communication →
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="rounded-xl bg-gray-50 p-5 text-center">
+                    <p className="text-sm font-semibold text-gray-600">
+                      {openingDate && today < openingDate
+                        ? `Les soumissions commenceront le ${openingDate}.`
+                        : deadline && today > deadline
+                          ? "La période de soumission est terminée."
+                          : "La période de soumission n'est pas ouverte."}
+                    </p>
+                  </div>
+                )}
+              </div>
+
             </div>
           ) : (
             <div className="p-8 text-center sm:p-12">
@@ -385,6 +462,7 @@ export default function PublicEventDetails() {
         <footer className="py-10 text-center text-xs text-gray-400">
           © {new Date().getFullYear()} ANNOVA — Tous droits réservés.
         </footer>
+
       </div>
     </main>
   );
