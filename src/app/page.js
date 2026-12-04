@@ -1,6 +1,9 @@
 
 import Link from "next/link";
 
+import Header from "@/components/layout/Header";
+import Button from "@/components/ui/Button";
+
 const features = [
   {
     icon: "📅",
@@ -44,28 +47,7 @@ export default function Home() {
   return (
     <main>
       {/* Navigation */}
-      <header className="navbar">
-        <div className="container nav-content">
-          <Link href="/" className="logo">
-            <div className="logo-icon">A</div>
-            <div>
-              <div className="logo-name">ANNOVA</div>
-              <div className="logo-subtitle">
-                SCIENTIFIC EVENTS PLATFORM
-              </div>
-            </div>
-          </Link>
-
-          <nav className="nav-links">
-            <a href="#accueil">Accueil</a>
-            <a href="#fonctionnalites">Fonctionnalités</a>
-            <a href="#apropos">À propos</a>
-            <a href="/auth" className="btn btn-primary">
-  Se connecter
-</a>
-          </nav>
-        </div>
-      </header>
+      <Header />
 
       {/* Hero */}
       <section className="hero" id="accueil">
@@ -89,13 +71,13 @@ export default function Home() {
             </p>
 
             <div className="hero-actions">
-            <a href="/auth" className="btn btn-primary">
-  Commencer maintenant →
-</a>
+              <Button href="/auth">
+                Commencer maintenant →
+              </Button>
 
-              <a href="#fonctionnalites" className="btn btn-outline">
+              <Button href="#fonctionnalites" variant="outline">
                 Découvrir la plateforme
-              </a>
+              </Button>
             </div>
           </div>
 
@@ -187,9 +169,9 @@ export default function Home() {
             des événements scientifiques.
           </p>
 
-          <Link href="/auth" className="btn">
+          <Button href="/auth">
             Accéder à mon espace →
-          </Link>
+          </Button>
         </div>
       </section>
 
@@ -202,7 +184,9 @@ export default function Home() {
             © 2026 ANNOVA — Tous droits réservés.
           </span>
 
-          <span>Plateforme de gestion des événements scientifiques</span>
+          <span>
+            Plateforme de gestion des événements scientifiques
+          </span>
         </div>
       </footer>
     </main>
