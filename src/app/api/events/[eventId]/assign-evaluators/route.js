@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminAuth, getAdminDb } from "@/lib/firebase-admin";
+import { notifyUser, queueEmail } from "@/lib/server/notify";
 
 export const runtime = "nodejs";
 
@@ -263,15 +264,67 @@ export async function POST(request, { params }) {
       }
 
       // 9. Enregistrement dans Firestore
+      const selectedEvaluators = selectedIds
+        .map((id) => evaluators.find((evaluator) => evaluator.id === id))
+        .filter(Boolean);
+
       await submissionDoc.ref.update({
         assignedEvaluators: selectedIds,
+        assignedEvaluatorEmails: selectedEvaluators
+          .map((evaluator) =>
+            String(evaluator.email || "").trim().toLowerCase()
+          )
+          .filter(Boolean),
         assignmentCount: selectedIds.length,
         assignmentStatus: "assigned",
+        evaluationStatus:
+          submission.evaluationStatus === "completed"
+            ? "completed"
+            : "pending_evaluation",
         assignedAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       });
 
+      // 10. Notifier les évaluateurs assignés (in-app ou boîte mail simulée).
+      for (const evaluator of selectedEvaluators) {
+        const title = "Nouvelle soumission assignée";
+        const message = `La soumission ${
+          submission.submissionNumber || submission.title
+        } vous a été assignée pour évaluation.`;
+
+        if (evaluator.uid) {
+          await notifyUser(adminDb, {
+            userId: evaluator.uid,
+            type: "evaluation_assigned",
+            title,
+            message,
+            link: `/Evaluation/evaluationScientifique?submissionId=${submissionDoc.id}`,
+            eventId,
+            metadata: { submissionId: submissionDoc.id },
+          });
+        }
+
+        if (evaluator.email) {
+          await queueEmail(adminDb, {
+            to: evaluator.email,
+            subject: title,
+            text: message,
+            type: "evaluation_assigned",
+            eventId,
+          });
+        }
+      }
+
       assignedSubmissions++;
+    }
+
+    if (assignedSubmissions > 0) {
+      await eventRef.collection("history").add({
+        type: "evaluators_assigned",
+        actorId: userId,
+        message: `${assignedSubmissions} soumission(s) assignée(s) à ${evaluatorCount} évaluateur(s).`,
+        createdAt: FieldValue.serverTimestamp(),
+      });
     }
 
     return NextResponse.json({

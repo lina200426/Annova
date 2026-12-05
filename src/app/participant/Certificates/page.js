@@ -231,7 +231,7 @@ export default function CertificatesPage() {
       const registrationRef = doc(db, "registrations", id);
 
       const newCertificateId =
-        `ANNOVA-CERT-${crypto.randomUUID()}`;
+        `UBMA-NOVA-CERT-${crypto.randomUUID()}`;
 
       const result = await runTransaction(
         db,
@@ -650,7 +650,7 @@ export default function CertificatesPage() {
             >
 
               <p className="annova-certificate-brand">
-                ANNOVA
+                UBMA NOVA
               </p>
 
               <h2 className="annova-certificate-title">

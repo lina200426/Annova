@@ -177,7 +177,7 @@ export default function RegistrationsPage() {
 
                   <div className="registration-list-event">
                     <span className="registration-list-kicker">
-                      ANNOVA · {en ? "EVENT REGISTRATION" : "INSCRIPTION À L'ÉVÉNEMENT"}
+                      UBMA NOVA · {en ? "EVENT REGISTRATION" : "INSCRIPTION À L'ÉVÉNEMENT"}
                     </span>
                     <h2>
                       {item.event?.name || "Scientific Event"}

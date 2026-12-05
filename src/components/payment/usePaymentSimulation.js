@@ -386,7 +386,7 @@ export default function usePaymentSimulation(method) {
             // Create one only if it does not exist.
             const qrToken =
               latest.qrToken ||
-              `ANNOVA-${registration.id}`;
+              `UBMA-NOVA-${registration.id}`;
 
             // Preserve the original badge issue date.
             const badgeIssuedAt =

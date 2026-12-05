@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -8,10 +7,87 @@ import { doc, getDoc } from "firebase/firestore";
 
 import { auth, db } from "@/lib/firebase";
 import Header from "@/components/layout/Header";
+import Sidebar from "@/components/layout/Sidebar";
+import useLanguage from "@/lib/useLanguage";
+
+const copy = {
+  fr: {
+    loading: "Chargement...",
+    eventNotFound: "Événement introuvable.",
+    eventLoadError:
+      "Erreur lors du chargement de l'événement.",
+    invalidCount: "Choisissez un nombre entre 1 et 10.",
+    confirm: (count) =>
+      `Confirmer l'assignation de ${count} évaluateur(s) par soumission ?`,
+    assignmentFailed: "Échec de l'assignation automatique.",
+    done: "Assignation terminée.",
+    genericError: "Une erreur est survenue.",
+    backCommittee: "← Retour au comité",
+    pageTitle: "Assignation automatique des évaluateurs",
+    pageText:
+      "Répartition automatique et équilibrée des soumissions entre les évaluateurs du comité scientifique.",
+    eventTitle: "Manifestation scientifique",
+    eventFallback: "Événement",
+    parameters: "Paramètres d'assignation",
+    countLabel: "Nombre d'évaluateurs par soumission",
+    countHint: "Valeur par défaut : 2 évaluateurs.",
+    rulesTitle: "Règles appliquées automatiquement",
+    rules: [
+      "Seuls les évaluateurs actifs sont sélectionnés.",
+      "Les conflits d'intérêts liés à l'affiliation sont exclus.",
+      "La charge de travail est répartie équitablement.",
+      "Les évaluateurs déjà affectés ne sont pas dupliqués.",
+    ],
+    assigning: "Assignation en cours...",
+    assign: "Lancer l'assignation automatique",
+    resultTitle: "Résultat de l'assignation",
+    assigned: "Soumissions assignées",
+    skipped: "Soumissions non assignées",
+    needsAction:
+      "Soumissions nécessitant une intervention",
+    submission: "Soumission",
+  },
+  en: {
+    loading: "Loading...",
+    eventNotFound: "Event not found.",
+    eventLoadError: "Error while loading the event.",
+    invalidCount: "Choose a number between 1 and 10.",
+    confirm: (count) =>
+      `Confirm the assignment of ${count} evaluator(s) per submission?`,
+    assignmentFailed: "Automatic assignment failed.",
+    done: "Assignment completed.",
+    genericError: "Something went wrong.",
+    backCommittee: "← Back to the committee",
+    pageTitle: "Automatic evaluator assignment",
+    pageText:
+      "Automatic and balanced distribution of submissions among the scientific committee evaluators.",
+    eventTitle: "Scientific event",
+    eventFallback: "Event",
+    parameters: "Assignment settings",
+    countLabel: "Number of evaluators per submission",
+    countHint: "Default value: 2 evaluators.",
+    rulesTitle: "Automatically applied rules",
+    rules: [
+      "Only active evaluators are selected.",
+      "Conflicts of interest related to affiliation are excluded.",
+      "Workload is distributed fairly.",
+      "Already assigned evaluators are not duplicated.",
+    ],
+    assigning: "Assigning...",
+    assign: "Start automatic assignment",
+    resultTitle: "Assignment result",
+    assigned: "Assigned submissions",
+    skipped: "Unassigned submissions",
+    needsAction: "Submissions requiring action",
+    submission: "Submission",
+  },
+};
 
 export default function AssignationPage() {
   const { eventId } = useParams();
   const router = useRouter();
+  const { language } = useLanguage();
+  const t = copy[language === "en" ? "en" : "fr"];
 
   const [user, setUser] = useState(null);
   const [event, setEvent] = useState(null);
@@ -29,44 +105,48 @@ export default function AssignationPage() {
   useEffect(() => {
     if (!eventId) return;
 
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      if (!currentUser) {
-        router.replace("/auth");
-        return;
-      }
+    const unsubscribe = onAuthStateChanged(
+      auth,
+      async (currentUser) => {
+        if (!currentUser) {
+          router.replace("/auth");
+          return;
+        }
 
-      setUser(currentUser);
+        setUser(currentUser);
 
-      try {
-        const eventRef = doc(db, "events", eventId);
-        const eventSnap = await getDoc(eventRef);
+        try {
+          const eventRef = doc(db, "events", eventId);
+          const eventSnap = await getDoc(eventRef);
 
-        if (!eventSnap.exists()) {
-          setError("Événement introuvable.");
+          if (!eventSnap.exists()) {
+            setError(t.eventNotFound);
+            setLoading(false);
+            return;
+          }
+
+          const eventData = eventSnap.data();
+
+          if (eventData.createdBy !== currentUser.uid) {
+            router.replace("/unauthorized");
+            return;
+          }
+
+          setEvent({
+            id: eventSnap.id,
+            ...eventData,
+          });
+        } catch (err) {
+          console.error("Event loading error:", err);
+          setError(t.eventLoadError);
+        } finally {
           setLoading(false);
-          return;
         }
-
-        const eventData = eventSnap.data();
-
-        if (eventData.createdBy !== currentUser.uid) {
-          router.replace("/unauthorized");
-          return;
-        }
-
-        setEvent({
-          id: eventSnap.id,
-          ...eventData,
-        });
-      } catch (err) {
-        console.error("Event loading error:", err);
-        setError("Erreur lors du chargement de l'événement.");
-      } finally {
-        setLoading(false);
       }
-    });
+    );
 
     return () => unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventId, router]);
 
   // Lancement de l'assignation
@@ -76,13 +156,11 @@ export default function AssignationPage() {
     const count = Number(evaluatorCount);
 
     if (!Number.isInteger(count) || count < 1 || count > 10) {
-      setError("Choisissez un nombre entre 1 et 10.");
+      setError(t.invalidCount);
       return;
     }
 
-    const confirmed = window.confirm(
-      `Confirmer l'assignation de ${count} évaluateur(s) par soumission ?`
-    );
+    const confirmed = window.confirm(t.confirm(count));
 
     if (!confirmed) return;
 
@@ -111,16 +189,14 @@ export default function AssignationPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.message || "Échec de l'assignation automatique."
-        );
+        throw new Error(data.message || t.assignmentFailed);
       }
 
       setResult(data);
-      setSuccess(data.message || "Assignation terminée.");
+      setSuccess(data.message || t.done);
     } catch (err) {
       console.error("Assignment error:", err);
-      setError(err.message || "Une erreur est survenue.");
+      setError(err.message || t.genericError);
     } finally {
       setAssigning(false);
     }
@@ -129,9 +205,10 @@ export default function AssignationPage() {
   if (loading) {
     return (
       <>
-        <Header />
-        <main className="max-w-5xl mx-auto p-6">
-          <p>Chargement...</p>
+        <Header variant="dashboard" onBack={() => router.back()} />
+        <Sidebar />
+        <main className="flex min-h-[60vh] items-center justify-center bg-[#F7F6FC]">
+          <p className="font-semibold text-[#1E1B4B]">{t.loading}</p>
         </main>
       </>
     );
@@ -139,163 +216,156 @@ export default function AssignationPage() {
 
   return (
     <>
-      <Header />
+      <Header variant="dashboard" onBack={() => router.back()} />
+      <Sidebar />
 
-      <main className="max-w-5xl mx-auto p-6">
-        <div className="mb-8">
-          <button
-            type="button"
-            onClick={() =>
-              router.push(`/manifestations/${eventId}/comite`)
-            }
-            className="text-orange-600 hover:underline mb-4"
-          >
-            ← Retour au comité
-          </button>
+      <main className="min-h-screen bg-[#F7F6FC] px-5 py-10 sm:px-8 lg:px-12">
+        <div className="mx-auto w-full max-w-3xl">
 
-          <h1 className="text-2xl font-bold text-gray-800">
-            Assignation automatique des évaluateurs
-          </h1>
+          <div className="mb-8">
+            <button
+              type="button"
+              onClick={() =>
+                router.push(`/evenements/${eventId}/comite`)
+              }
+              className="mb-4 text-sm font-semibold text-[#4F46E5] hover:underline"
+            >
+              {t.backCommittee}
+            </button>
 
-          <p className="text-gray-600 mt-2">
-            Répartition automatique et équilibrée des soumissions
-            entre les évaluateurs du comité scientifique.
-          </p>
-        </div>
+            <h1 className="text-2xl font-extrabold text-[#1E1B4B] sm:text-3xl">
+              {t.pageTitle}
+            </h1>
 
-        {event && (
-          <section className="bg-white border rounded-xl p-5 mb-6">
-            <h2 className="font-semibold text-lg mb-2">
-              Manifestation scientifique
-            </h2>
-
-            <p className="text-gray-700">
-              {event.title || event.name || "Événement"}
+            <p className="mt-3 text-sm leading-7 text-gray-500">
+              {t.pageText}
             </p>
-          </section>
-        )}
-
-        <section className="bg-white border rounded-xl p-6">
-          <h2 className="font-semibold text-lg mb-5">
-            Paramètres d'assignation
-          </h2>
-
-          <label
-            htmlFor="evaluatorCount"
-            className="block font-medium mb-2"
-          >
-            Nombre d'évaluateurs par soumission
-          </label>
-
-          <input
-            id="evaluatorCount"
-            type="number"
-            min="1"
-            max="10"
-            step="1"
-            value={evaluatorCount}
-            onChange={(e) => setEvaluatorCount(e.target.value)}
-            disabled={assigning}
-            className="w-full max-w-xs border border-gray-300 rounded-lg p-3
-                       focus:outline-none focus:ring-2 focus:ring-orange-400"
-          />
-
-          <p className="text-sm text-gray-500 mt-2 mb-6">
-            Valeur par défaut : 2 évaluateurs.
-          </p>
-
-          <div className="bg-orange-50 border border-orange-100 rounded-lg p-4 mb-6">
-            <h3 className="font-medium text-orange-800 mb-2">
-              Règles appliquées automatiquement
-            </h3>
-
-            <ul className="text-sm text-gray-700 space-y-2">
-              <li>• Seuls les évaluateurs actifs sont sélectionnés.</li>
-              <li>• Les conflits d'intérêts liés à l'affiliation sont exclus.</li>
-              <li>• La charge de travail est répartie équitablement.</li>
-              <li>• Les évaluateurs déjà affectés ne sont pas dupliqués.</li>
-            </ul>
           </div>
 
-          <button
-            type="button"
-            onClick={handleAssignment}
-            disabled={assigning || !event || !user}
-            className="bg-orange-500 hover:bg-orange-600 text-white
-                       px-6 py-3 rounded-lg font-medium
-                       disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {assigning
-              ? "Assignation en cours..."
-              : "Lancer l'assignation automatique"}
-          </button>
-        </section>
+          {event && (
+            <section className="mb-6 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+              <h2 className="mb-2 text-lg font-bold text-[#1E1B4B]">
+                {t.eventTitle}
+              </h2>
 
-        {error && (
-          <div className="mt-6 p-4 rounded-lg bg-red-50 border border-red-200 text-red-700">
-            {error}
-          </div>
-        )}
+              <p className="text-gray-600">
+                {event.title || event.name || t.eventFallback}
+              </p>
+            </section>
+          )}
 
-        {success && (
-          <div className="mt-6 p-4 rounded-lg bg-green-50 border border-green-200 text-green-700">
-            {success}
-          </div>
-        )}
-
-        {result && (
-          <section className="mt-6 bg-white border rounded-xl p-6">
-            <h2 className="font-semibold text-lg mb-5">
-              Résultat de l'assignation
+          <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
+            <h2 className="mb-5 text-lg font-bold text-[#1E1B4B]">
+              {t.parameters}
             </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="bg-gray-50 rounded-lg p-4">
-                <p className="text-sm text-gray-500">
-                  Soumissions assignées
-                </p>
-                <p className="text-3xl font-bold text-green-700 mt-1">
-                  {result.assignedSubmissions ?? 0}
-                </p>
-              </div>
+            <label
+              htmlFor="evaluatorCount"
+              className="mb-2 block text-sm font-semibold text-[#1E1B4B]"
+            >
+              {t.countLabel}
+            </label>
 
-              <div className="bg-gray-50 rounded-lg p-4">
-                <p className="text-sm text-gray-500">
-                  Soumissions non assignées
-                </p>
-                <p className="text-3xl font-bold text-orange-600 mt-1">
-                  {result.skippedSubmissions ?? 0}
-                </p>
-              </div>
+            <input
+              id="evaluatorCount"
+              type="number"
+              min="1"
+              max="10"
+              step="1"
+              value={evaluatorCount}
+              onChange={(e) => setEvaluatorCount(e.target.value)}
+              disabled={assigning}
+              className="w-full max-w-xs rounded-xl border border-gray-200 bg-[#FAFBFD] px-4 py-3 text-sm text-[#1E1B4B] outline-none transition focus:border-[#4F46E5] focus:bg-white focus:ring-4 focus:ring-blue-50 disabled:opacity-60"
+            />
+
+            <p className="mb-6 mt-2 text-sm text-gray-500">
+              {t.countHint}
+            </p>
+
+            <div className="mb-6 rounded-xl border border-indigo-100 bg-indigo-50/70 p-4">
+              <h3 className="mb-2 text-sm font-bold text-indigo-800">
+                {t.rulesTitle}
+              </h3>
+
+              <ul className="space-y-2 text-sm text-gray-700">
+                {t.rules.map((rule) => (
+                  <li key={rule}>• {rule}</li>
+                ))}
+              </ul>
             </div>
 
-            {Array.isArray(result.reasons) &&
-              result.reasons.length > 0 && (
-                <div className="mt-6">
-                  <h3 className="font-semibold mb-3">
-                    Soumissions nécessitant une intervention
-                  </h3>
-
-                  <div className="space-y-3">
-                    {result.reasons.map((item) => (
-                      <div
-                        key={item.submissionId}
-                        className="border rounded-lg p-3"
-                      >
-                        <p className="font-medium text-sm">
-                          Submission : {item.submissionId}
-                        </p>
-
-                        <p className="text-sm text-gray-600 mt-1">
-                          {item.reason}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+            <button
+              type="button"
+              onClick={handleAssignment}
+              disabled={assigning || !event || !user}
+              className="rounded-xl bg-[#4F46E5] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#4338CA] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {assigning ? t.assigning : t.assign}
+            </button>
           </section>
-        )}
+
+          {error && (
+            <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">
+              {error}
+            </div>
+          )}
+
+          {success && (
+            <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-700">
+              {success}
+            </div>
+          )}
+
+          {result && (
+            <section className="mt-6 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+              <h2 className="mb-5 text-lg font-bold text-[#1E1B4B]">
+                {t.resultTitle}
+              </h2>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="rounded-xl bg-[#F7F6FC] p-4">
+                  <p className="text-sm text-gray-500">{t.assigned}</p>
+                  <p className="mt-1 text-3xl font-extrabold text-emerald-700">
+                    {result.assignedSubmissions ?? 0}
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-[#F7F6FC] p-4">
+                  <p className="text-sm text-gray-500">{t.skipped}</p>
+                  <p className="mt-1 text-3xl font-extrabold text-amber-600">
+                    {result.skippedSubmissions ?? 0}
+                  </p>
+                </div>
+              </div>
+
+              {Array.isArray(result.reasons) &&
+                result.reasons.length > 0 && (
+                  <div className="mt-6">
+                    <h3 className="mb-3 font-bold text-[#1E1B4B]">
+                      {t.needsAction}
+                    </h3>
+
+                    <div className="space-y-3">
+                      {result.reasons.map((item) => (
+                        <div
+                          key={item.submissionId}
+                          className="rounded-xl border border-gray-100 p-3"
+                        >
+                          <p className="text-sm font-semibold text-[#1E1B4B]">
+                            {t.submission} : {item.submissionId}
+                          </p>
+
+                          <p className="mt-1 text-sm text-gray-600">
+                            {item.reason}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+            </section>
+          )}
+        </div>
       </main>
     </>
   );

@@ -90,7 +90,7 @@ const translations = {
     teacher: "Enseignant",
     other: "Autre",
     footer:
-      "ANNOVA — Plateforme de gestion des événements scientifiques",
+      "UBMA NOVA — Plateforme de gestion des événements scientifiques",
     eventDefault: "Événement scientifique",
     registrationError:
       "Une erreur est survenue lors du chargement de votre inscription.",
@@ -152,7 +152,7 @@ const translations = {
     doctorate: "Doctorate",
     teacher: "Teacher",
     other: "Other",
-    footer: "ANNOVA — Scientific Events Management Platform",
+    footer: "UBMA NOVA — Scientific Events Management Platform",
     eventDefault: "Scientific Event",
     registrationError:
       "An error occurred while loading your registration.",

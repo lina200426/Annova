@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -6,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 
 import { db } from "@/lib/firebase";
+import useLanguage from "@/lib/useLanguage";
 
 import {
   collection,
@@ -15,8 +15,53 @@ import {
   limit,
 } from "firebase/firestore";
 
+const copy = {
+  fr: {
+    brand: "UBMA NOVA",
+    title: "Vérification de certificat",
+    subtitle: "Vérification officielle de l'authenticité du certificat",
+    checking: "Vérification du certificat...",
+    verifyError:
+      "Impossible de vérifier le certificat. Veuillez réessayer plus tard.",
+    valid: "✓ CERTIFICAT VALIDE",
+    validText:
+      "Ce certificat a été vérifié avec succès dans la base de données UBMA NOVA.",
+    participant: "Participant",
+    event: "Manifestation",
+    certificateId: "Identifiant du certificat",
+    issuedAt: "Délivré le",
+    notFound: "✕ Certificat introuvable ou non valide",
+    footer:
+      "Cette vérification est basée sur les enregistrements de certificats stockés dans la base de données UBMA NOVA.",
+    backHome: "Retour à l'accueil",
+    locale: "fr-FR",
+  },
+  en: {
+    brand: "UBMA NOVA",
+    title: "Certificate verification",
+    subtitle: "Official certificate authenticity verification",
+    checking: "Checking certificate...",
+    verifyError:
+      "Unable to verify certificate. Please try again later.",
+    valid: "✓ VALID CERTIFICATE",
+    validText:
+      "This certificate has been successfully verified in the UBMA NOVA database.",
+    participant: "Participant",
+    event: "Event",
+    certificateId: "Certificate ID",
+    issuedAt: "Issued at",
+    notFound: "✕ Certificate not found or not valid",
+    footer:
+      "This verification is based on certificate records stored in the UBMA NOVA database.",
+    backHome: "Back to home",
+    locale: "en-GB",
+  },
+};
+
 export default function VerifyCertificatePage() {
   const params = useParams();
+  const { language } = useLanguage();
+  const t = copy[language === "en" ? "en" : "fr"];
 
   const [certificate, setCertificate] = useState(null);
   const [checked, setChecked] = useState(false);
@@ -125,61 +170,56 @@ export default function VerifyCertificatePage() {
     : null;
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-10">
-      <section className="w-full max-w-xl rounded-2xl border bg-white p-8 text-center shadow-sm">
+    <main className="flex min-h-screen items-center justify-center bg-[#F7F6FC] px-4 py-10">
+      <section className="w-full max-w-xl rounded-2xl border border-gray-100 bg-white p-8 text-center shadow-sm">
 
-        <p className="font-bold tracking-[0.3em] text-teal-700">
-          ANNOVA
+        <p className="font-extrabold tracking-[0.3em] text-[#4F46E5]">
+          {t.brand}
         </p>
 
-        <h1 className="mt-4 text-2xl font-bold">
-          Certificate verification
+        <h1 className="mt-4 text-2xl font-extrabold text-[#1E1B4B]">
+          {t.title}
         </h1>
 
-        <p className="mt-2 text-sm text-slate-500">
-          Official certificate authenticity verification
-        </p>
+        <p className="mt-2 text-sm text-gray-500">{t.subtitle}</p>
 
         {!checked ? (
-          <p className="mt-6 text-slate-600">
-            Checking certificate...
-          </p>
+          <p className="mt-6 text-gray-600">{t.checking}</p>
         ) : error ? (
           <div className="mt-6 rounded-xl bg-amber-50 p-4 font-semibold text-amber-800">
-            Unable to verify certificate. Please try again later.
+            {t.verifyError}
           </div>
         ) : certificate ? (
           <>
             <div className="mt-6 rounded-xl bg-emerald-50 p-4 font-semibold text-emerald-800">
-              ✓ VALID CERTIFICATE
+              {t.valid}
             </div>
 
-            <p className="mt-3 text-sm text-slate-600">
-              This certificate has been successfully verified
-              in the ANNOVA database.
+            <p className="mt-3 text-sm text-gray-600">
+              {t.validText}
             </p>
 
             <dl className="mt-6 space-y-3 text-left">
               <VerifyRow
-                label="Participant"
+                label={t.participant}
                 value={certificate.participant?.fullName}
               />
 
               <VerifyRow
-                label="Event"
+                label={t.event}
                 value={certificate.event?.name}
               />
 
               <VerifyRow
-                label="Certificate ID"
+                label={t.certificateId}
                 value={certificate.certificateId}
               />
 
               <VerifyRow
-                label="Issued at"
+                label={t.issuedAt}
                 value={
                   issuedDate
-                    ? issuedDate.toLocaleString("en-GB")
+                    ? issuedDate.toLocaleString(t.locale)
                     : "—"
                 }
               />
@@ -187,20 +227,17 @@ export default function VerifyCertificatePage() {
           </>
         ) : (
           <div className="mt-6 rounded-xl bg-red-50 p-4 font-semibold text-red-800">
-            ✕ Certificate not found or not valid
+            {t.notFound}
           </div>
         )}
 
-        <p className="mt-6 text-xs text-slate-500">
-          This verification is based on certificate records
-          stored in the ANNOVA database.
-        </p>
+        <p className="mt-6 text-xs text-gray-500">{t.footer}</p>
 
         <Link
           href="/"
-          className="mt-5 inline-block text-teal-700 hover:underline"
+          className="mt-5 inline-block font-semibold text-[#4F46E5] hover:underline"
         >
-          Back to home
+          {t.backHome}
         </Link>
 
       </section>
@@ -210,12 +247,10 @@ export default function VerifyCertificatePage() {
 
 function VerifyRow({ label, value }) {
   return (
-    <div className="border-b pb-2">
-      <dt className="text-xs uppercase text-slate-500">
-        {label}
-      </dt>
+    <div className="border-b border-gray-100 pb-2">
+      <dt className="text-xs uppercase text-gray-500">{label}</dt>
 
-      <dd className="mt-1 break-words font-semibold">
+      <dd className="mt-1 break-words font-semibold text-[#1E1B4B]">
         {value || "—"}
       </dd>
     </div>

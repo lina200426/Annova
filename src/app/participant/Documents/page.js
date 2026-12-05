@@ -148,7 +148,7 @@ export default function ParticipantDocumentsPage() {
         {/* Page Title */}
         <div className="annova-page-heading">
           <span className="annova-section-eyebrow">
-            ANNOVA · {en ? "PERSONAL SPACE" : "ESPACE PERSONNEL"}
+            UBMA NOVA · {en ? "PERSONAL SPACE" : "ESPACE PERSONNEL"}
           </span>
           <h1 className="text-3xl font-bold text-[#0B1F3A]">
             {en ? "My Documents" : "Mes documents"}

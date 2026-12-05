@@ -6,6 +6,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 
 import { auth, db } from "@/lib/firebase";
+import useLanguage from "@/lib/useLanguage";
 
 /**
  * Protects a route group.
@@ -21,6 +22,7 @@ import { auth, db } from "@/lib/firebase";
 export default function AuthGuard({ children, allowProfiles = null }) {
   const router = useRouter();
   const pathname = usePathname();
+  const { language } = useLanguage();
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -73,12 +75,14 @@ export default function AuthGuard({ children, allowProfiles = null }) {
 
   if (!ready) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F5F7FA]">
+      <div className="flex min-h-screen items-center justify-center bg-[#F7F6FC]">
         <div className="text-center">
-          <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-[#2864A6]" />
+          <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-[#4F46E5]" />
 
           <p className="text-sm font-medium text-gray-500">
-            Vérification de votre session...
+            {language === "en"
+              ? "Checking your session..."
+              : "Vérification de votre session..."}
           </p>
         </div>
       </div>

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -13,16 +12,12 @@ import {
   onAuthStateChanged,
 } from "firebase/auth";
 
-import {
-  doc,
-  setDoc,
-  serverTimestamp,
-} from "firebase/firestore";
+import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 
 import { auth, db } from "@/lib/firebase";
+import useLanguage from "@/lib/useLanguage";
+import BrandLogo from "@/components/layout/BrandLogo";
 
-// Only allow internal application paths as return targets.
-// The personal dashboard is the default destination.
 function getSafeReturnUrl(defaultPath = "/profile") {
   if (typeof window === "undefined") {
     return defaultPath;
@@ -44,8 +39,178 @@ function getSafeReturnUrl(defaultPath = "/profile") {
   return defaultPath;
 }
 
+const copy = {
+  fr: {
+    backHome: "← Retour à l'accueil",
+    kicker: "ESPACE UNIVERSITAIRE",
+    heroTitleA: "La science avance",
+    heroTitleB: " ensemble.",
+    heroText:
+      "Rejoignez UBMA NOVA et découvrez une nouvelle façon d'organiser, de gérer et de suivre les événements scientifiques universitaires.",
+    benefits: [
+      "Gestion centralisée des événements",
+      "Suivi des demandes de validation",
+      "Un espace adapté à chaque utilisateur",
+    ],
+    welcome: "BIENVENUE SUR UBMA NOVA",
+    signupTitle: "Créer un compte",
+    signupSubtitle: "Inscrivez-vous pour accéder à votre espace.",
+    fullName: "Nom complet",
+    fullNamePlaceholder: "Votre nom complet",
+    email: "Adresse e-mail",
+    emailPlaceholder: "exemple@universite.dz",
+    accountType: "Type de compte",
+    chooseAccountType: "Choisir votre type de compte",
+    university: "Membre de l'université",
+    external: "Utilisateur externe",
+    profile: "Profil",
+    chooseProfile: "Choisir votre profil",
+    password: "Mot de passe",
+    passwordPlaceholder: "Minimum 6 caractères",
+    confirmPassword: "Confirmer le mot de passe",
+    confirmPlaceholder: "Confirmez votre mot de passe",
+    createAccount: "Créer mon compte",
+    creating: "Création en cours...",
+    alreadyAccount: "Vous avez déjà un compte ?",
+    signIn: "Se connecter",
+    welcomeBack: "HEUREUX DE VOUS REVOIR",
+    loginTitle: "Connexion",
+    loginSubtitle: "Connectez-vous pour accéder à votre espace.",
+    loginEmailPlaceholder: "Votre adresse e-mail",
+    loginPasswordPlaceholder: "Votre mot de passe",
+    forgot: "Mot de passe oublié ?",
+    signingIn: "Connexion en cours...",
+    noAccount: "Vous n'avez pas encore de compte ?",
+    createOne: "Créer un compte",
+    legal: "© 2026 UBMA NOVA — Plateforme de gestion des événements scientifiques.",
+    requiredFields: "Veuillez remplir tous les champs obligatoires.",
+    nameRequired: "Veuillez saisir votre nom complet.",
+    accountTypeRequired: "Veuillez choisir votre type de compte.",
+    profileRequired: "Veuillez choisir votre profil.",
+    passwordMismatch: "Les mots de passe ne correspondent pas.",
+    passwordTooShort: "Le mot de passe doit contenir au moins 6 caractères.",
+    enterEmail: "Saisissez votre adresse e-mail d'abord.",
+    resetSent: "Un lien de réinitialisation a été envoyé à votre adresse e-mail.",
+    resetError: "Impossible d'envoyer le lien. Veuillez réessayer.",
+    noAccountForEmail: "Aucun compte associé à cette adresse e-mail.",
+    invalidEmail: "Adresse e-mail invalide.",
+    genericError: "Une erreur est survenue. Veuillez réessayer.",
+    profiles: {
+      A1: "A1 — Participant universitaire",
+      A2: "A2 — Enseignant / Organisateur",
+      A3: "A3 — Personnel ATS",
+      N2: "N2 — Doyen",
+      N3: "N3 — Rectorat",
+      N4: "N4 — Directeur de laboratoire",
+      committee_member: "Membre du comité scientifique",
+      external_participant: "Participant externe",
+      external_author: "Auteur externe",
+      external_evaluator: "Évaluateur externe",
+    },
+    errors: {
+      "auth/email-already-in-use": "Cette adresse e-mail est déjà utilisée.",
+      "auth/invalid-email": "Adresse e-mail invalide.",
+      "auth/invalid-credential": "E-mail ou mot de passe incorrect.",
+      "auth/user-not-found": "Aucun compte associé à cette adresse.",
+      "auth/wrong-password": "Mot de passe incorrect.",
+      "auth/weak-password": "Le mot de passe est trop faible.",
+      "auth/too-many-requests": "Trop de tentatives. Réessayez plus tard.",
+      "auth/network-request-failed": "Erreur réseau. Vérifiez votre connexion.",
+    },
+  },
+  en: {
+    backHome: "← Back to home",
+    kicker: "UNIVERSITY SPACE",
+    heroTitleA: "Science moves",
+    heroTitleB: " forward, together.",
+    heroText:
+      "Join UBMA NOVA and discover a new way to organize, manage and track university scientific events.",
+    benefits: [
+      "Centralized event management",
+      "Validation request tracking",
+      "A workspace tailored to every user",
+    ],
+    welcome: "WELCOME TO UBMA NOVA",
+    signupTitle: "Create an account",
+    signupSubtitle: "Sign up to access your workspace.",
+    fullName: "Full name",
+    fullNamePlaceholder: "Your full name",
+    email: "Email address",
+    emailPlaceholder: "example@university.dz",
+    accountType: "Account type",
+    chooseAccountType: "Choose your account type",
+    university: "University member",
+    external: "External user",
+    profile: "Profile",
+    chooseProfile: "Choose your profile",
+    password: "Password",
+    passwordPlaceholder: "Minimum 6 characters",
+    confirmPassword: "Confirm password",
+    confirmPlaceholder: "Confirm your password",
+    createAccount: "Create my account",
+    creating: "Creating account...",
+    alreadyAccount: "Already have an account?",
+    signIn: "Sign in",
+    welcomeBack: "GLAD TO SEE YOU AGAIN",
+    loginTitle: "Sign in",
+    loginSubtitle: "Sign in to access your workspace.",
+    loginEmailPlaceholder: "Your email address",
+    loginPasswordPlaceholder: "Your password",
+    forgot: "Forgot password?",
+    signingIn: "Signing in...",
+    noAccount: "Don't have an account yet?",
+    createOne: "Create an account",
+    legal: "© 2026 UBMA NOVA — Scientific events management platform.",
+    requiredFields: "Please fill in all required fields.",
+    nameRequired: "Please enter your full name.",
+    accountTypeRequired: "Please choose your account type.",
+    profileRequired: "Please choose your profile.",
+    passwordMismatch: "Passwords do not match.",
+    passwordTooShort: "Password must be at least 6 characters.",
+    enterEmail: "Enter your email address first.",
+    resetSent: "A reset link has been sent to your email address.",
+    resetError: "Unable to send the link. Please try again.",
+    noAccountForEmail: "No account is associated with this email address.",
+    invalidEmail: "Invalid email address.",
+    genericError: "Something went wrong. Please try again.",
+    profiles: {
+      A1: "A1 — University participant",
+      A2: "A2 — Teacher / Organizer",
+      A3: "A3 — Administrative staff",
+      N2: "N2 — Dean",
+      N3: "N3 — Rectorate",
+      N4: "N4 — Laboratory director",
+      committee_member: "Scientific committee member",
+      external_participant: "External participant",
+      external_author: "External author",
+      external_evaluator: "External evaluator",
+    },
+    errors: {
+      "auth/email-already-in-use": "This email address is already in use.",
+      "auth/invalid-email": "Invalid email address.",
+      "auth/invalid-credential": "Incorrect email or password.",
+      "auth/user-not-found": "No account is associated with this address.",
+      "auth/wrong-password": "Incorrect password.",
+      "auth/weak-password": "The password is too weak.",
+      "auth/too-many-requests": "Too many attempts. Please try again later.",
+      "auth/network-request-failed": "Network error. Check your connection.",
+    },
+  },
+};
+
+const UNIVERSITY_PROFILES = ["A1", "A2", "A3", "N2", "N3", "N4", "committee_member"];
+const EXTERNAL_PROFILES = [
+  "external_participant",
+  "external_author",
+  "external_evaluator",
+];
+
 export default function AuthPage() {
   const router = useRouter();
+  const { language, changeLanguage } = useLanguage();
+
+  const currentLanguage = language === "en" ? "en" : "fr";
+  const t = copy[currentLanguage];
 
   const [isLogin, setIsLogin] = useState(false);
 
@@ -61,12 +226,8 @@ export default function AuthPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  // While a form is being submitted, the submit handler owns the redirect
-  // (it may need to finish writing the Firestore profile first).
   const submittingRef = useRef(false);
 
-  // Users who already have a session should never see the auth forms:
-  // send them straight to their personal account.
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       if (user && !submittingRef.current) {
@@ -77,7 +238,6 @@ export default function AuthPage() {
     return () => unsubscribe();
   }, [router]);
 
-  // Switch between signup and login.
   const switchMode = () => {
     setIsLogin(!isLogin);
     setMessage("");
@@ -86,7 +246,6 @@ export default function AuthPage() {
     setConfirmPassword("");
   };
 
-  // Signup and login.
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -94,32 +253,32 @@ export default function AuthPage() {
     setMessage("");
 
     if (!email.trim() || !password) {
-      setError("Veuillez remplir tous les champs obligatoires.");
+      setError(t.requiredFields);
       return;
     }
 
     if (!isLogin && !fullName.trim()) {
-      setError("Veuillez saisir votre nom complet.");
+      setError(t.nameRequired);
       return;
     }
 
     if (!isLogin && !accountType) {
-      setError("Veuillez choisir votre type de compte.");
+      setError(t.accountTypeRequired);
       return;
     }
 
     if (!isLogin && !selectedProfile) {
-      setError("Veuillez choisir votre profil.");
+      setError(t.profileRequired);
       return;
     }
 
     if (!isLogin && password !== confirmPassword) {
-      setError("Les mots de passe ne correspondent pas.");
+      setError(t.passwordMismatch);
       return;
     }
 
     if (password.length < 6) {
-      setError("Le mot de passe doit contenir au moins 6 caractères.");
+      setError(t.passwordTooShort);
       return;
     }
 
@@ -127,168 +286,121 @@ export default function AuthPage() {
     submittingRef.current = true;
 
     try {
-      // LOGIN
       if (isLogin) {
-        await signInWithEmailAndPassword(
+        await signInWithEmailAndPassword(auth, email.trim(), password);
+        router.replace(getSafeReturnUrl());
+      } else {
+        const userCredential = await createUserWithEmailAndPassword(
           auth,
           email.trim(),
           password
         );
 
-        // Return to the requested page after login.
-        router.replace(getSafeReturnUrl());
-      }
-
-      // CREATE ACCOUNT
-      else {
-        const userCredential =
-          await createUserWithEmailAndPassword(
-            auth,
-            email.trim(),
-            password
-          );
-
         const user = userCredential.user;
 
-        await updateProfile(user, {
-          displayName: fullName.trim(),
-        });
+        await updateProfile(user, { displayName: fullName.trim() });
 
-        // Save account information in Firestore.
         await setDoc(doc(db, "users", user.uid), {
           uid: user.uid,
           fullName: fullName.trim(),
           email: email.trim().toLowerCase(),
-
-          accountType: accountType,
-          selectedProfile: selectedProfile,
-
-          // Real roles will be managed separately.
+          accountType,
+          selectedProfile,
+          language: currentLanguage,
           globalRoles: [],
           eventRoles: {},
-
           createdAt: serverTimestamp(),
         });
 
-        // Return to the requested page after signup.
         router.replace(getSafeReturnUrl());
       }
     } catch (err) {
       console.error("Authentication error:", err);
-
-      const messages = {
-        "auth/email-already-in-use":
-          "Cette adresse e-mail est déjà utilisée.",
-
-        "auth/invalid-email":
-          "Adresse e-mail invalide.",
-
-        "auth/invalid-credential":
-          "E-mail ou mot de passe incorrect.",
-
-        "auth/user-not-found":
-          "Aucun compte associé à cette adresse.",
-
-        "auth/wrong-password":
-          "Mot de passe incorrect.",
-
-        "auth/weak-password":
-          "Le mot de passe est trop faible.",
-
-        "auth/too-many-requests":
-          "Trop de tentatives. Réessayez plus tard.",
-
-        "auth/network-request-failed":
-          "Erreur réseau. Vérifiez votre connexion.",
-      };
-
-      setError(
-        messages[err.code] ||
-          "Une erreur est survenue. Veuillez réessayer."
-      );
+      setError(t.errors[err.code] || t.genericError);
     } finally {
       submittingRef.current = false;
       setLoading(false);
     }
   };
 
-  // FORGOT PASSWORD
   const handleForgotPassword = async () => {
     setError("");
     setMessage("");
 
     if (!email.trim()) {
-      setError("Saisissez votre adresse e-mail d'abord.");
+      setError(t.enterEmail);
       return;
     }
 
     try {
       await sendPasswordResetEmail(auth, email.trim());
-
-      setMessage(
-        "Un lien de réinitialisation a été envoyé à votre adresse e-mail."
-      );
+      setMessage(t.resetSent);
     } catch (err) {
       if (err.code === "auth/user-not-found") {
-        setError(
-          "Aucun compte associé à cette adresse e-mail."
-        );
+        setError(t.noAccountForEmail);
       } else if (err.code === "auth/invalid-email") {
-        setError("Adresse e-mail invalide.");
+        setError(t.invalidEmail);
       } else {
-        setError(
-          "Impossible d'envoyer le lien. Veuillez réessayer."
-        );
+        setError(t.resetError);
       }
     }
   };
 
+  const profiles =
+    accountType === "external" ? EXTERNAL_PROFILES : UNIVERSITY_PROFILES;
+
   return (
     <main className="auth-page">
-      <Link href="/" className="auth-back">
-        ← Retour à l'accueil
-      </Link>
+      <div className="auth-topbar">
+        <Link href="/" className="auth-back">
+          {t.backHome}
+        </Link>
+
+        <div className="header-language" aria-label="Language selector">
+          <button
+            type="button"
+            className={language === "fr" ? "active" : ""}
+            onClick={() => changeLanguage("fr")}
+          >
+            FR
+          </button>
+          <span>|</span>
+          <button
+            type="button"
+            className={language === "en" ? "active" : ""}
+            onClick={() => changeLanguage("en")}
+          >
+            EN
+          </button>
+        </div>
+      </div>
 
       <div className="auth-layout">
-
-        {/* LEFT SECTION */}
         <section className="auth-intro">
+          <BrandLogo
+            href="/"
+            size="lg"
+            light
+            showText
+            subtitle={currentLanguage === "fr" ? "Événements scientifiques" : "Scientific events"}
+          />
 
-          <Link href="/" className="auth-brand">
-            <span className="auth-brand-icon">A</span>
-            <span>ANNOVA</span>
-          </Link>
-
-          <span className="auth-kicker">
-            ESPACE UNIVERSITAIRE
-          </span>
+          <span className="auth-kicker">{t.kicker}</span>
 
           <h1>
-            La science avance
-            <span> ensemble.</span>
+            {t.heroTitleA}
+            <span>{t.heroTitleB}</span>
           </h1>
 
-          <p>
-            Rejoignez ANNOVA et découvrez une nouvelle façon
-            d'organiser, de gérer et de suivre les événements
-            scientifiques universitaires.
-          </p>
+          <p>{t.heroText}</p>
 
           <div className="auth-benefits">
-            <div>
-              <span>✓</span>
-              Gestion centralisée des événements
-            </div>
-
-            <div>
-              <span>✓</span>
-              Suivi des demandes de validation
-            </div>
-
-            <div>
-              <span>✓</span>
-              Un espace adapté à chaque utilisateur
-            </div>
+            {t.benefits.map((benefit) => (
+              <div key={benefit}>
+                <span>✓</span>
+                {benefit}
+              </div>
+            ))}
           </div>
 
           <div className="auth-decoration">
@@ -296,77 +408,44 @@ export default function AuthPage() {
             <div className="decoration-circle circle-two" />
             <div className="decoration-line" />
           </div>
-
         </section>
 
-        {/* RIGHT SECTION */}
         <section className="auth-form-section">
-
           <div className="auth-card-wrapper">
-
             <div className={`auth-card ${isLogin ? "flipped" : ""}`}>
-
               <div className="auth-card-inner">
-
-                {/* FRONT FACE: SIGN UP */}
+                {/* SIGN UP */}
                 <div className="auth-face auth-front">
-
                   <div className="auth-heading">
-
-                    <span className="auth-small-label">
-                      BIENVENUE SUR ANNOVA
-                    </span>
-
-                    <h2>Créer un compte</h2>
-
-                    <p>
-                      Inscrivez-vous pour accéder à votre espace.
-                    </p>
-
+                    <span className="auth-small-label">{t.welcome}</span>
+                    <h2>{t.signupTitle}</h2>
+                    <p>{t.signupSubtitle}</p>
                   </div>
 
-                  <form
-                    onSubmit={handleSubmit}
-                    className="auth-form"
-                  >
-
-                    <label htmlFor="signup-name">
-                      Nom complet
-                    </label>
-
+                  <form onSubmit={handleSubmit} className="auth-form">
+                    <label htmlFor="signup-name">{t.fullName}</label>
                     <input
                       id="signup-name"
                       type="text"
-                      placeholder="Votre nom complet"
+                      placeholder={t.fullNamePlaceholder}
                       value={fullName}
-                      onChange={(e) =>
-                        setFullName(e.target.value)
-                      }
+                      onChange={(e) => setFullName(e.target.value)}
                       autoComplete="name"
                       required
                     />
 
-                    <label htmlFor="signup-email">
-                      Adresse e-mail
-                    </label>
-
+                    <label htmlFor="signup-email">{t.email}</label>
                     <input
                       id="signup-email"
                       type="email"
-                      placeholder="exemple@universite.dz"
+                      placeholder={t.emailPlaceholder}
                       value={email}
-                      onChange={(e) =>
-                        setEmail(e.target.value)
-                      }
+                      onChange={(e) => setEmail(e.target.value)}
                       autoComplete="email"
                       required
                     />
 
-                    {/* ACCOUNT TYPE */}
-                    <label htmlFor="accountType">
-                      Type de compte
-                    </label>
-
+                    <label htmlFor="accountType">{t.accountType}</label>
                     <select
                       id="accountType"
                       value={accountType}
@@ -376,212 +455,100 @@ export default function AuthPage() {
                       }}
                       required
                     >
-                      <option value="">
-                        Choisir votre type de compte
-                      </option>
-
-                      <option value="university">
-                        Membre de l'université
-                      </option>
-
-                      <option value="external">
-                        Utilisateur externe
-                      </option>
+                      <option value="">{t.chooseAccountType}</option>
+                      <option value="university">{t.university}</option>
+                      <option value="external">{t.external}</option>
                     </select>
 
-                    {/* PROFILE */}
                     {accountType && (
                       <>
-                        <label htmlFor="selectedProfile">
-                          Profil
-                        </label>
-
+                        <label htmlFor="selectedProfile">{t.profile}</label>
                         <select
                           id="selectedProfile"
                           value={selectedProfile}
-                          onChange={(e) =>
-                            setSelectedProfile(e.target.value)
-                          }
+                          onChange={(e) => setSelectedProfile(e.target.value)}
                           required
                         >
-                          <option value="">
-                            Choisir votre profil
-                          </option>
-
-                          {/* UNIVERSITY PROFILES */}
-                          {accountType === "university" && (
-                            <>
-                              <option value="A1">
-                                A1 — Participant universitaire
-                              </option>
-
-                              <option value="A2">
-                                A2 — Enseignant / Organisateur
-                              </option>
-
-                              <option value="A3">
-                                A3 — Personnel ATS
-                              </option>
-
-                              <option value="N2">
-                                N2 — Doyen
-                              </option>
-
-                              <option value="N3">
-                                N3 — Rectorat
-                              </option>
-
-                              <option value="N4">
-                                N4 — Directeur de laboratoire
-                              </option>
-
-                              <option value="committee_member">
-                                Membre du comité scientifique
-                              </option>
-                            </>
-                          )}
-
-                          {/* EXTERNAL PROFILES */}
-                          {accountType === "external" && (
-                            <>
-                              <option value="external_participant">
-                                Participant externe
-                              </option>
-
-                              <option value="external_author">
-                                Auteur externe
-                              </option>
-
-                              <option value="external_evaluator">
-                                Évaluateur externe
-                              </option>
-                            </>
-                          )}
+                          <option value="">{t.chooseProfile}</option>
+                          {profiles.map((profile) => (
+                            <option key={profile} value={profile}>
+                              {t.profiles[profile]}
+                            </option>
+                          ))}
                         </select>
                       </>
                     )}
 
-                    <label htmlFor="signup-password">
-                      Mot de passe
-                    </label>
-
+                    <label htmlFor="signup-password">{t.password}</label>
                     <input
                       id="signup-password"
                       type="password"
-                      placeholder="Minimum 6 caractères"
+                      placeholder={t.passwordPlaceholder}
                       value={password}
-                      onChange={(e) =>
-                        setPassword(e.target.value)
-                      }
+                      onChange={(e) => setPassword(e.target.value)}
                       autoComplete="new-password"
                       required
                     />
 
-                    <label htmlFor="signup-confirm">
-                      Confirmer le mot de passe
-                    </label>
-
+                    <label htmlFor="signup-confirm">{t.confirmPassword}</label>
                     <input
                       id="signup-confirm"
                       type="password"
-                      placeholder="Confirmez votre mot de passe"
+                      placeholder={t.confirmPlaceholder}
                       value={confirmPassword}
-                      onChange={(e) =>
-                        setConfirmPassword(e.target.value)
-                      }
+                      onChange={(e) => setConfirmPassword(e.target.value)}
                       autoComplete="new-password"
                       required
                     />
 
-                    {error && (
-                      <p className="auth-error">
-                        {error}
-                      </p>
-                    )}
-
-                    {message && (
-                      <p className="auth-success">
-                        {message}
-                      </p>
-                    )}
+                    {error && <p className="auth-error">{error}</p>}
+                    {message && <p className="auth-success">{message}</p>}
 
                     <button
                       className="auth-submit"
                       type="submit"
                       disabled={loading}
                     >
-                      {loading
-                        ? "Création en cours..."
-                        : "Créer mon compte"}
-
+                      {loading ? t.creating : t.createAccount}
                       {!loading && <span>→</span>}
                     </button>
-
                   </form>
 
                   <div className="auth-switch">
-                    Vous avez déjà un compte ?
-
-                    <button
-                      type="button"
-                      onClick={switchMode}
-                    >
-                      Se connecter
+                    {t.alreadyAccount}
+                    <button type="button" onClick={switchMode}>
+                      {t.signIn}
                     </button>
                   </div>
-
                 </div>
 
-                {/* BACK FACE: LOGIN */}
+                {/* LOGIN */}
                 <div className="auth-face auth-back-face">
-
                   <div className="auth-heading">
-
-                    <span className="auth-small-label">
-                      HEUREUX DE VOUS REVOIR
-                    </span>
-
-                    <h2>Connexion</h2>
-
-                    <p>
-                      Connectez-vous pour accéder à votre espace.
-                    </p>
-
+                    <span className="auth-small-label">{t.welcomeBack}</span>
+                    <h2>{t.loginTitle}</h2>
+                    <p>{t.loginSubtitle}</p>
                   </div>
 
-                  <form
-                    onSubmit={handleSubmit}
-                    className="auth-form"
-                  >
-
-                    <label htmlFor="login-email">
-                      Adresse e-mail
-                    </label>
-
+                  <form onSubmit={handleSubmit} className="auth-form">
+                    <label htmlFor="login-email">{t.email}</label>
                     <input
                       id="login-email"
                       type="email"
-                      placeholder="Votre adresse e-mail"
+                      placeholder={t.loginEmailPlaceholder}
                       value={email}
-                      onChange={(e) =>
-                        setEmail(e.target.value)
-                      }
+                      onChange={(e) => setEmail(e.target.value)}
                       autoComplete="email"
                       required
                     />
 
-                    <label htmlFor="login-password">
-                      Mot de passe
-                    </label>
-
+                    <label htmlFor="login-password">{t.password}</label>
                     <input
                       id="login-password"
                       type="password"
-                      placeholder="Votre mot de passe"
+                      placeholder={t.loginPasswordPlaceholder}
                       value={password}
-                      onChange={(e) =>
-                        setPassword(e.target.value)
-                      }
+                      onChange={(e) => setPassword(e.target.value)}
                       autoComplete="current-password"
                       required
                     />
@@ -591,57 +558,34 @@ export default function AuthPage() {
                       type="button"
                       onClick={handleForgotPassword}
                     >
-                      Mot de passe oublié ?
+                      {t.forgot}
                     </button>
 
-                    {error && (
-                      <p className="auth-error">
-                        {error}
-                      </p>
-                    )}
-
-                    {message && (
-                      <p className="auth-success">
-                        {message}
-                      </p>
-                    )}
+                    {error && <p className="auth-error">{error}</p>}
+                    {message && <p className="auth-success">{message}</p>}
 
                     <button
                       className="auth-submit"
                       type="submit"
                       disabled={loading}
                     >
-                      {loading
-                        ? "Connexion en cours..."
-                        : "Se connecter"}
-
+                      {loading ? t.signingIn : t.signIn}
                       {!loading && <span>→</span>}
                     </button>
-
                   </form>
 
                   <div className="auth-switch">
-                    Vous n'avez pas encore de compte ?
-
-                    <button
-                      type="button"
-                      onClick={switchMode}
-                    >
-                      Créer un compte
+                    {t.noAccount}
+                    <button type="button" onClick={switchMode}>
+                      {t.createOne}
                     </button>
                   </div>
-
                 </div>
-
               </div>
             </div>
           </div>
 
-          <p className="auth-legal">
-            © 2026 ANNOVA — Plateforme de gestion des événements
-            scientifiques.
-          </p>
-
+          <p className="auth-legal">{t.legal}</p>
         </section>
       </div>
     </main>

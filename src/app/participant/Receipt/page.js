@@ -329,7 +329,7 @@ export default function ReceiptPage() {
           {/* Header */}
           <div className="document-brand-header text-center">
             <p className="text-sm font-bold tracking-[0.25em] text-teal-700">
-              ANNOVA
+              UBMA NOVA
             </p>
 
             <h1 className="mt-3 text-3xl font-bold text-slate-900">
@@ -475,7 +475,7 @@ export default function ReceiptPage() {
             </p>
 
             <p className="mt-4 text-xs text-slate-400">
-              ANNOVA — {en ? "Scientific Events Platform" : "Plateforme d'événements scientifiques"}
+              UBMA NOVA — {en ? "Scientific Events Platform" : "Plateforme d'événements scientifiques"}
             </p>
           </div>
           </div>

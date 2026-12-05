@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -15,42 +14,383 @@ import {
 
 import { auth, db } from "@/lib/firebase";
 
-// Components
 import Header from "@/components/layout/Header";
 import Button from "@/components/ui/Button";
+import useLanguage from "@/lib/useLanguage";
 
 // Informations initiales
 const initialForm = {
   type: "",
+  scope: "",
   title: "",
   organizer: "",
+  organizerEntityType: "",
+  organizerEntity: "",
+  format: "",
   startDate: "",
   endDate: "",
   location: "",
   objectives: "",
   estimatedBudget: "",
+  budgetItems: [
+    { label: "", amount: "" },
+  ],
 };
 
-// Types de manifestations
+// Liste fixe des types selon le CDC
 const eventTypes = [
-  "Conférence nationale",
-  "Conférence internationale",
-  "Journée d'étude",
-  "Workshop",
-  "Séminaire",
+  {
+    value: "Conférence internationale",
+    scope: "Internationale",
+  },
+  {
+    value: "Conférence nationale",
+    scope: "Nationale",
+  },
+  {
+    value: "Colloque international",
+    scope: "Internationale",
+  },
+  {
+    value: "Colloque national",
+    scope: "Nationale",
+  },
+  {
+    value: "École thématique ou école d'été",
+    scope: "",
+  },
+  {
+    value: "Journée d'étude",
+    scope: "Locale",
+  },
+  {
+    value: "Séminaire",
+    scope: "Locale",
+  },
+  {
+    value: "Workshop ou atelier",
+    scope: "Locale",
+  },
+  {
+    value: "Journée doctorale",
+    scope: "Locale",
+  },
+  {
+    value: "Table ronde ou conférence-débat",
+    scope: "Locale",
+  },
 ];
+
+// Entités organisatrices
+const organizerEntities = [
+  {
+    value: "laboratoire",
+    labelFr: "Laboratoire",
+    labelEn: "Laboratory",
+  },
+  {
+    value: "departement",
+    labelFr: "Département",
+    labelEn: "Department",
+  },
+  {
+    value: "faculte",
+    labelFr: "Faculté",
+    labelEn: "Faculty",
+  },
+  {
+    value: "rectorat",
+    labelFr: "Rectorat",
+    labelEn: "Rectorate",
+  },
+];
+
+// Formats
+const eventFormats = [
+  {
+    value: "presentiel",
+    labelFr: "Présentiel",
+    labelEn: "On-site",
+  },
+  {
+    value: "hybride",
+    labelFr: "Hybride",
+    labelEn: "Hybrid",
+  },
+  {
+    value: "en_ligne",
+    labelFr: "En ligne",
+    labelEn: "Online",
+  },
+];
+
+const copy = {
+  fr: {
+    loading: "Chargement de votre espace...",
+    mustLogin: "Vous devez être connecté pour continuer.",
+    saveError: "Une erreur est survenue. Veuillez réessayer.",
+    draftSaved: "Votre brouillon a été enregistré avec succès.",
+    fixRequired:
+      "Veuillez corriger les champs obligatoires avant l'envoi.",
+    noCircuit: "Impossible de déterminer le circuit de validation.",
+    sent: (level) =>
+      `Votre demande a été envoyée à ${level} pour validation.`,
+    module: "MODULE M1",
+    pageTitle: "Création d'une manifestation",
+    pageText:
+      "Remplissez les informations nécessaires pour proposer une nouvelle manifestation scientifique. Vous pouvez enregistrer votre brouillon ou envoyer directement votre demande pour validation.",
+    section1Title: "Informations générales",
+    section1Text: "Présentez votre manifestation scientifique.",
+    section2Title: "Entité organisatrice et format",
+    section2Text:
+      "Précisez l'entité responsable et le mode d'organisation de la manifestation.",
+    section3Title: "Dates et localisation",
+    section3Text: "Définissez la période et le lieu de l'événement.",
+    section4Title: "Objectifs et budget",
+    section4Text:
+      "Décrivez les objectifs scientifiques et détaillez les ressources prévues.",
+    type: "Type de manifestation",
+    selectType: "Sélectionner un type",
+    scope: "Portée de la manifestation",
+    selectScope: "Sélectionner la portée",
+    chooseTypeFirst: "Choisir d'abord le type",
+    scopeLocale: "Locale",
+    scopeNational: "Nationale",
+    scopeInternational: "Internationale",
+    minDelay: "Délai minimal de dépôt :",
+    days: "jours",
+    title: "Titre de la manifestation",
+    titlePlaceholder: "Ex : Conférence internationale sur l'IA",
+    organizer: "Organisateur",
+    organizerPlaceholder: "Nom complet de l'organisateur",
+    entityType: "Type d'entité organisatrice",
+    chooseEntity: "Choisir une entité",
+    entityName: "Nom de l'entité organisatrice",
+    entityPlaceholder: "Ex : Faculté des sciences",
+    format: "Format de la manifestation",
+    chooseFormat: "Choisir le format",
+    circuitTitle: "Circuit de validation prévu",
+    levels: {
+      N1: "Chef de département",
+      N2: "Doyen",
+      N3: "Rectorat",
+      N4: "Directeur de laboratoire",
+    },
+    levelLong: {
+      N1: "Chef de département (N1)",
+      N2: "Doyen (N2)",
+      N3: "Rectorat (N3)",
+      N4: "Directeur de laboratoire (N4)",
+    },
+    startDate: "Date de début",
+    endDate: "Date de fin",
+    location: "Lieu de la manifestation",
+    locationPlaceholder: "Université, faculté, ville...",
+    delayReminder: "Rappel du délai minimal de dépôt",
+    delayText:
+      "Locale : 30 jours — Nationale : 60 jours — Internationale : 90 jours. Le contrôle est effectué lors de l'envoi de la demande.",
+    objectives: "Objectifs scientifiques",
+    objectivesPlaceholder:
+      "Décrivez les objectifs scientifiques de la manifestation...",
+    budgetTitle: "Budget prévisionnel par poste",
+    budgetText: "Ajoutez les différentes dépenses prévues.",
+    addBudget: "+ Ajouter un poste",
+    budgetItem: "Poste budgétaire",
+    budgetItemPlaceholder:
+      "Ex : Transport, hébergement, matériel...",
+    amount: "Montant (DZD)",
+    remove: "Supprimer",
+    total: "Budget prévisionnel total",
+    saveSectionTitle: "Enregistrement et envoi",
+    saveSectionText:
+      "Enregistrez votre proposition comme brouillon pour la modifier plus tard, ou envoyez-la au niveau de validation correspondant à votre entité organisatrice.",
+    saving: "Enregistrement...",
+    sending: "Envoi en cours...",
+    saveDraft: "Enregistrer le brouillon",
+    sendRequest: "Envoyer la demande",
+    footer: `© ${new Date().getFullYear()} UBMA NOVA — Plateforme de gestion des manifestations scientifiques`,
+    errors: {
+      type: "Veuillez sélectionner un type de manifestation.",
+      scope: "Veuillez sélectionner la portée de la manifestation.",
+      title: "Le titre est obligatoire.",
+      titleShort: "Le titre doit contenir au moins 5 caractères.",
+      organizer: "Le nom de l'organisateur est obligatoire.",
+      entityType: "Veuillez choisir l'entité organisatrice.",
+      entityName: "Veuillez préciser le nom de l'entité.",
+      format: "Veuillez choisir le format de la manifestation.",
+      startDate: "La date de début est obligatoire.",
+      endDate: "La date de fin est obligatoire.",
+      endBeforeStart:
+        "La date de fin doit être après la date de début.",
+      location: "Le lieu est obligatoire.",
+      objectives: "Veuillez préciser les objectifs scientifiques.",
+      delay: (days, scope, remaining) =>
+        `Le dépôt doit être effectué au moins ${days} jours avant une manifestation ${scope.toLowerCase()}. Il reste actuellement ${remaining} jours.`,
+      budgetAmount: "Veuillez saisir le montant de ce poste.",
+      budgetInvalid: "Veuillez saisir un montant valide.",
+      budgetLabel: "Veuillez préciser le poste budgétaire.",
+    },
+    typeLabels: {
+      "Conférence internationale": "Conférence internationale",
+      "Conférence nationale": "Conférence nationale",
+      "Colloque international": "Colloque international",
+      "Colloque national": "Colloque national",
+      "École thématique ou école d'été":
+        "École thématique ou école d'été",
+      "Journée d'étude": "Journée d'étude",
+      "Séminaire": "Séminaire",
+      "Workshop ou atelier": "Workshop ou atelier",
+      "Journée doctorale": "Journée doctorale",
+      "Table ronde ou conférence-débat":
+        "Table ronde ou conférence-débat",
+    },
+    scopeLabels: {
+      Locale: "Locale",
+      Nationale: "Nationale",
+      Internationale: "Internationale",
+    },
+    locale: "fr-FR",
+  },
+  en: {
+    loading: "Loading your workspace...",
+    mustLogin: "You must be signed in to continue.",
+    saveError: "Something went wrong. Please try again.",
+    draftSaved: "Your draft was saved successfully.",
+    fixRequired: "Please correct the required fields before sending.",
+    noCircuit: "Unable to determine the validation circuit.",
+    sent: (level) =>
+      `Your request has been sent to ${level} for validation.`,
+    module: "MODULE M1",
+    pageTitle: "Create an event",
+    pageText:
+      "Fill in the information needed to propose a new scientific event. You can save your draft or send your request directly for validation.",
+    section1Title: "General information",
+    section1Text: "Introduce your scientific event.",
+    section2Title: "Organizing entity and format",
+    section2Text:
+      "Specify the responsible entity and how the event will be organized.",
+    section3Title: "Dates and location",
+    section3Text: "Define the period and location of the event.",
+    section4Title: "Objectives and budget",
+    section4Text:
+      "Describe the scientific objectives and the planned resources.",
+    type: "Event type",
+    selectType: "Select a type",
+    scope: "Event scope",
+    selectScope: "Select the scope",
+    chooseTypeFirst: "Choose the type first",
+    scopeLocale: "Local",
+    scopeNational: "National",
+    scopeInternational: "International",
+    minDelay: "Minimum submission lead time:",
+    days: "days",
+    title: "Event title",
+    titlePlaceholder: "E.g. International conference on AI",
+    organizer: "Organizer",
+    organizerPlaceholder: "Full name of the organizer",
+    entityType: "Organizing entity type",
+    chooseEntity: "Choose an entity",
+    entityName: "Organizing entity name",
+    entityPlaceholder: "E.g. Faculty of Sciences",
+    format: "Event format",
+    chooseFormat: "Choose the format",
+    circuitTitle: "Planned validation circuit",
+    levels: {
+      N1: "Department head",
+      N2: "Dean",
+      N3: "Rectorate",
+      N4: "Laboratory director",
+    },
+    levelLong: {
+      N1: "Department head (N1)",
+      N2: "Dean (N2)",
+      N3: "Rectorate (N3)",
+      N4: "Laboratory director (N4)",
+    },
+    startDate: "Start date",
+    endDate: "End date",
+    location: "Event location",
+    locationPlaceholder: "University, faculty, city...",
+    delayReminder: "Minimum submission lead time reminder",
+    delayText:
+      "Local: 30 days — National: 60 days — International: 90 days. The check is performed when the request is sent.",
+    objectives: "Scientific objectives",
+    objectivesPlaceholder:
+      "Describe the scientific objectives of the event...",
+    budgetTitle: "Estimated budget by item",
+    budgetText: "Add the various planned expenses.",
+    addBudget: "+ Add an item",
+    budgetItem: "Budget item",
+    budgetItemPlaceholder:
+      "E.g. Transport, accommodation, equipment...",
+    amount: "Amount (DZD)",
+    remove: "Remove",
+    total: "Total estimated budget",
+    saveSectionTitle: "Save and send",
+    saveSectionText:
+      "Save your proposal as a draft to edit it later, or send it to the validation level matching your organizing entity.",
+    saving: "Saving...",
+    sending: "Sending...",
+    saveDraft: "Save draft",
+    sendRequest: "Send request",
+    footer: `© ${new Date().getFullYear()} UBMA NOVA — Scientific events management platform`,
+    errors: {
+      type: "Please select an event type.",
+      scope: "Please select the event scope.",
+      title: "The title is required.",
+      titleShort: "The title must contain at least 5 characters.",
+      organizer: "The organizer name is required.",
+      entityType: "Please choose the organizing entity.",
+      entityName: "Please specify the entity name.",
+      format: "Please choose the event format.",
+      startDate: "The start date is required.",
+      endDate: "The end date is required.",
+      endBeforeStart: "The end date must be after the start date.",
+      location: "The location is required.",
+      objectives: "Please specify the scientific objectives.",
+      delay: (days, scope, remaining) =>
+        `The request must be submitted at least ${days} days before a ${scope.toLowerCase()} event. There are currently ${remaining} days left.`,
+      budgetAmount: "Please enter the amount for this item.",
+      budgetInvalid: "Please enter a valid amount.",
+      budgetLabel: "Please specify the budget item.",
+    },
+    typeLabels: {
+      "Conférence internationale": "International conference",
+      "Conférence nationale": "National conference",
+      "Colloque international": "International symposium",
+      "Colloque national": "National symposium",
+      "École thématique ou école d'été": "Thematic school or summer school",
+      "Journée d'étude": "Study day",
+      "Séminaire": "Seminar",
+      "Workshop ou atelier": "Workshop",
+      "Journée doctorale": "Doctoral day",
+      "Table ronde ou conférence-débat": "Round table or debate",
+    },
+    scopeLabels: {
+      Locale: "Local",
+      Nationale: "National",
+      Internationale: "International",
+    },
+    locale: "en-GB",
+  },
+};
 
 export default function CreationManifestation() {
   const router = useRouter();
+  const { language } = useLanguage();
+  const currentLanguage = language === "en" ? "en" : "fr";
+  const t = copy[currentLanguage];
 
   const [form, setForm] = useState(initialForm);
+
   const [user, setUser] = useState(null);
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+
   const [saveMessage, setSaveMessage] = useState("");
   const [errors, setErrors] = useState({});
 
-  // Référence du document Firestore
   const [eventId, setEventId] = useState(null);
 
   // Authentification et chargement du profil
@@ -97,60 +437,188 @@ export default function CreationManifestation() {
     return () => unsubscribe();
   }, [router]);
 
+  // Déterminer automatiquement la portée
+  const getEventScope = (type) => {
+    const selectedType = eventTypes.find(
+      (item) => item.value === type
+    );
+
+    return selectedType?.scope || "";
+  };
+
+  // Délai minimal selon la portée
+  const getRequiredDays = (scope) => {
+    if (scope === "Internationale") return 90;
+
+    if (scope === "Nationale") return 60;
+
+    if (scope === "Locale") return 30;
+
+    return 0;
+  };
+
+  // Calculer le délai entre aujourd'hui et la date de début
+  const getDaysUntilEvent = (startDate) => {
+    if (!startDate) return 0;
+
+    const today = new Date();
+
+    today.setHours(0, 0, 0, 0);
+
+    const eventDate = new Date(
+      `${startDate}T00:00:00`
+    );
+
+    return Math.ceil(
+      (eventDate - today) / (1000 * 60 * 60 * 24)
+    );
+  };
+
+  // Déterminer automatiquement le circuit de validation
+  const getValidationCircuit = (data) => {
+    const { organizerEntityType, scope } = data;
+
+    let circuit = [];
+
+    if (organizerEntityType === "departement") {
+      circuit = ["N1", "N2"];
+    }
+
+    else if (organizerEntityType === "laboratoire") {
+      circuit = ["N4", "N2"];
+    }
+
+    else if (organizerEntityType === "faculte") {
+      circuit = ["N2"];
+    }
+
+    else if (organizerEntityType === "rectorat") {
+      circuit = ["N3"];
+    }
+
+    // Les événements nationaux et internationaux
+    // passent au Rectorat après la Faculté.
+    if (
+      (scope === "Nationale" ||
+        scope === "Internationale") &&
+      organizerEntityType !== "rectorat" &&
+      !circuit.includes("N3")
+    ) {
+      circuit.push("N3");
+    }
+
+    return circuit;
+  };
+
+  // Calculer le budget total
+  const calculateTotalBudget = () => {
+    return form.budgetItems.reduce((total, item) => {
+      const amount = Number(item.amount);
+
+      return total +
+        (Number.isFinite(amount) ? amount : 0);
+    }, 0);
+  };
+
   // Validation du formulaire
   const validateForm = (data) => {
     const newErrors = {};
 
     if (!data.type) {
-      newErrors.type =
-        "Veuillez sélectionner un type de manifestation.";
+      newErrors.type = t.errors.type;
+    }
+
+    if (!data.scope) {
+      newErrors.scope = t.errors.scope;
     }
 
     if (!data.title.trim()) {
-      newErrors.title = "Le titre est obligatoire.";
+      newErrors.title = t.errors.title;
     } else if (data.title.trim().length < 5) {
-      newErrors.title =
-        "Le titre doit contenir au moins 5 caractères.";
+      newErrors.title = t.errors.titleShort;
     }
 
     if (!data.organizer.trim()) {
-      newErrors.organizer =
-        "Le nom de l'organisateur est obligatoire.";
+      newErrors.organizer = t.errors.organizer;
+    }
+
+    if (!data.organizerEntityType) {
+      newErrors.organizerEntityType = t.errors.entityType;
+    }
+
+    if (!data.organizerEntity.trim()) {
+      newErrors.organizerEntity = t.errors.entityName;
+    }
+
+    if (!data.format) {
+      newErrors.format = t.errors.format;
     }
 
     if (!data.startDate) {
-      newErrors.startDate =
-        "La date de début est obligatoire.";
+      newErrors.startDate = t.errors.startDate;
     }
 
     if (!data.endDate) {
-      newErrors.endDate =
-        "La date de fin est obligatoire.";
+      newErrors.endDate = t.errors.endDate;
     } else if (
       data.startDate &&
       data.endDate < data.startDate
     ) {
-      newErrors.endDate =
-        "La date de fin doit être après la date de début.";
+      newErrors.endDate = t.errors.endBeforeStart;
     }
 
     if (!data.location.trim()) {
-      newErrors.location = "Le lieu est obligatoire.";
+      newErrors.location = t.errors.location;
     }
 
     if (!data.objectives.trim()) {
-      newErrors.objectives =
-        "Veuillez préciser les objectifs scientifiques.";
+      newErrors.objectives = t.errors.objectives;
     }
 
-    if (
-      data.estimatedBudget !== "" &&
-      (!Number.isFinite(Number(data.estimatedBudget)) ||
-        Number(data.estimatedBudget) < 0)
-    ) {
-      newErrors.estimatedBudget =
-        "Veuillez saisir un budget valide.";
+    // Vérification du délai minimal RG-14
+    if (data.startDate && data.scope) {
+      const requiredDays = getRequiredDays(data.scope);
+
+      const remainingDays = getDaysUntilEvent(
+        data.startDate
+      );
+
+      if (remainingDays < requiredDays) {
+        newErrors.startDate = t.errors.delay(
+          requiredDays,
+          t.scopeLabels[data.scope] || data.scope,
+          remainingDays
+        );
+      }
     }
+
+    // Vérification du budget par poste
+    data.budgetItems.forEach((item, index) => {
+      if (
+        item.label.trim() &&
+        item.amount === ""
+      ) {
+        newErrors[`budget-${index}`] =
+          t.errors.budgetAmount;
+      }
+
+      if (
+        item.amount !== "" &&
+        (!Number.isFinite(Number(item.amount)) ||
+          Number(item.amount) < 0)
+      ) {
+        newErrors[`budget-${index}`] =
+          t.errors.budgetInvalid;
+      }
+
+      if (
+        item.amount !== "" &&
+        !item.label.trim()
+      ) {
+        newErrors[`budget-${index}`] =
+          t.errors.budgetLabel;
+      }
+    });
 
     return newErrors;
   };
@@ -159,25 +627,97 @@ export default function CreationManifestation() {
   const handleChange = (e) => {
     const { name, value } = e.target;
 
-    setForm((previous) => ({
-      ...previous,
-      [name]: value,
-    }));
+    setForm((previous) => {
+      const updated = {
+        ...previous,
+        [name]: value,
+      };
+
+      // Portée automatique selon le type
+      if (name === "type") {
+        updated.scope = getEventScope(value);
+      }
+
+      return updated;
+    });
 
     setErrors((previous) => ({
       ...previous,
       [name]: "",
+      ...(name === "type" ? { scope: "" } : {}),
     }));
 
     setSaveMessage("");
   };
 
+  // Modification de la portée
+  const handleScopeChange = (e) => {
+    setForm((previous) => ({
+      ...previous,
+      scope: e.target.value,
+    }));
+
+    setErrors((previous) => ({
+      ...previous,
+      scope: "",
+      startDate: "",
+    }));
+
+    setSaveMessage("");
+  };
+
+  // Modification des postes budgétaires
+  const handleBudgetChange = (index, field, value) => {
+    setForm((previous) => {
+      const updatedItems = [...previous.budgetItems];
+
+      updatedItems[index] = {
+        ...updatedItems[index],
+        [field]: value,
+      };
+
+      return {
+        ...previous,
+        budgetItems: updatedItems,
+      };
+    });
+
+    setErrors((previous) => ({
+      ...previous,
+      [`budget-${index}`]: "",
+    }));
+
+    setSaveMessage("");
+  };
+
+  // Ajouter un poste budgétaire
+  const addBudgetItem = () => {
+    setForm((previous) => ({
+      ...previous,
+      budgetItems: [
+        ...previous.budgetItems,
+        { label: "", amount: "" },
+      ],
+    }));
+  };
+
+  // Supprimer un poste budgétaire
+  const removeBudgetItem = (index) => {
+    setForm((previous) => ({
+      ...previous,
+      budgetItems: previous.budgetItems.filter(
+        (_, i) => i !== index
+      ),
+    }));
+
+    setErrors({});
+  };
+
   // Fonction commune pour enregistrer dans Firestore
   const saveEvent = async (status) => {
     if (!user) {
-      setSaveMessage(
-        "Vous devez être connecté pour continuer."
-      );
+      setSaveMessage(t.mustLogin);
+
       return false;
     }
 
@@ -185,33 +725,68 @@ export default function CreationManifestation() {
       setSaving(true);
       setSaveMessage("");
 
-      // Créer un document uniquement la première fois
       const currentEventRef = eventId
         ? doc(db, "events", eventId)
         : doc(collection(db, "events"));
 
+      const validationCircuit =
+        getValidationCircuit(form);
+
+      const totalBudget = calculateTotalBudget();
+
+      const cleanBudgetItems = form.budgetItems
+        .filter(
+          (item) =>
+            item.label.trim() !== "" &&
+            item.amount !== ""
+        )
+        .map((item) => ({
+          label: item.label.trim(),
+          amount: Number(item.amount),
+        }));
+
       const eventData = {
         ...form,
 
-        estimatedBudget:
-          form.estimatedBudget === ""
-            ? null
-            : Number(form.estimatedBudget),
+        // Informations de portée et d'organisation
+        scope: form.scope,
 
+        organizerEntityType:
+          form.organizerEntityType,
+
+        organizerEntity:
+          form.organizerEntity.trim(),
+
+        format: form.format,
+
+        // Budget détaillé
+        budgetItems: cleanBudgetItems,
+
+        estimatedBudget: totalBudget,
+
+        // Circuit de validation
+        validationCircuit: validationCircuit,
+
+        currentValidationLevel:
+          validationCircuit[0] || "",
+
+        // Informations du propriétaire
         createdBy: user.uid,
+
         organizerEmail: user.email || "",
 
         status: status,
+
         updatedAt: serverTimestamp(),
       };
 
-      // Ajouter la date de création uniquement au premier enregistrement
+      // Création initiale
       if (!eventId) {
         eventData.createdAt = serverTimestamp();
       }
 
-      // Ajouter la date d'envoi lors de la demande
-      if (status === "pending_n2") {
+      // Envoi de la demande
+      if (status !== "draft") {
         eventData.submittedAt = serverTimestamp();
       }
 
@@ -221,7 +796,6 @@ export default function CreationManifestation() {
         { merge: true }
       );
 
-      // Conserver le même ID pour les prochains enregistrements
       if (!eventId) {
         setEventId(currentEventRef.id);
       }
@@ -234,9 +808,7 @@ export default function CreationManifestation() {
         error
       );
 
-      setSaveMessage(
-        "Une erreur est survenue. Veuillez réessayer."
-      );
+      setSaveMessage(t.saveError);
 
       return false;
 
@@ -250,9 +822,7 @@ export default function CreationManifestation() {
     const success = await saveEvent("draft");
 
     if (success) {
-      setSaveMessage(
-        "Votre brouillon a été enregistré avec succès."
-      );
+      setSaveMessage(t.draftSaved);
     }
   };
 
@@ -265,18 +835,35 @@ export default function CreationManifestation() {
     setErrors(validationErrors);
 
     if (Object.keys(validationErrors).length > 0) {
-      setSaveMessage(
-        "Veuillez corriger les champs obligatoires avant l'envoi."
-      );
+      setSaveMessage(t.fixRequired);
 
       return;
     }
 
-    const success = await saveEvent("pending_n2");
+    const circuit = getValidationCircuit(form);
+
+    if (circuit.length === 0) {
+      setSaveMessage(t.noCircuit);
+
+      return;
+    }
+
+    const firstLevel = circuit[0];
+
+    const initialStatus = {
+      N1: "pending_n1",
+      N2: "pending_n2",
+      N3: "pending_n3",
+      N4: "pending_n4",
+    };
+
+    const success = await saveEvent(
+      initialStatus[firstLevel]
+    );
 
     if (success) {
       setSaveMessage(
-        "Votre demande a été envoyée au Doyen (N2) pour validation."
+        t.sent(t.levelLong[firstLevel])
       );
     }
   };
@@ -284,20 +871,18 @@ export default function CreationManifestation() {
   // Écran de chargement
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F5F7FA]">
-        <p className="font-semibold text-[#142B4A]">
-          Chargement de votre espace...
-        </p>
+      <main className="flex min-h-screen items-center justify-center bg-[#F7F6FC]">
+        <p className="font-semibold text-[#1E1B4B]">{t.loading}</p>
       </main>
     );
   }
 
   // Styles communs
   const inputClass =
-    "block w-full min-w-0 rounded-xl border border-gray-200 bg-[#FAFBFD] px-4 py-3.5 text-sm text-[#142B4A] outline-none transition-all duration-200 placeholder:text-gray-400 hover:border-gray-300 focus:border-[#2864A6] focus:bg-white focus:ring-4 focus:ring-blue-50";
+    "block w-full min-w-0 rounded-xl border border-gray-200 bg-[#FAFBFD] px-4 py-3.5 text-sm text-[#1E1B4B] outline-none transition-all duration-200 placeholder:text-gray-400 hover:border-gray-300 focus:border-[#4F46E5] focus:bg-white focus:ring-4 focus:ring-blue-50";
 
   const labelClass =
-    "mb-3 block text-sm font-semibold text-[#142B4A]";
+    "mb-3 block text-sm font-semibold text-[#1E1B4B]";
 
   const errorClass =
     "mt-2.5 text-xs font-medium text-red-500";
@@ -312,10 +897,9 @@ export default function CreationManifestation() {
     "grid w-full grid-cols-1 gap-x-12 gap-y-9 md:grid-cols-2";
 
   return (
-    <main className="min-h-screen w-full overflow-x-hidden bg-[#F5F7FA]">
+    <main className="min-h-screen w-full overflow-x-hidden bg-[#F7F6FC]">
 
-      {/* Header réutilisable */}
-      <Header onBack={() => router.back()} />
+      <Header variant="dashboard" onBack={() => router.back()} />
 
       <div className="mx-auto flex w-full justify-center px-4 py-10 sm:px-8 md:py-14 lg:px-12">
 
@@ -324,25 +908,21 @@ export default function CreationManifestation() {
           {/* Introduction */}
           <div className="mb-11">
 
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-[#EAF1FA] px-4 py-2 text-xs font-bold tracking-wide text-[#2864A6]">
-              <span className="h-2 w-2 rounded-full bg-[#18A999]" />
-              MODULE M1
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-[#EAF1FA] px-4 py-2 text-xs font-bold tracking-wide text-[#4F46E5]">
+              <span className="h-2 w-2 rounded-full bg-[#0D9488]" />
+              {t.module}
             </div>
 
-            <h1 className="text-3xl font-extrabold leading-tight text-[#142B4A] sm:text-4xl">
-              Création d'une manifestation
+            <h1 className="text-3xl font-extrabold leading-tight text-[#1E1B4B] sm:text-4xl">
+              {t.pageTitle}
             </h1>
 
             <p className="mt-4 max-w-2xl text-sm leading-7 text-gray-500">
-              Remplissez les informations nécessaires pour proposer
-              une nouvelle manifestation scientifique.
-              Vous pouvez enregistrer votre brouillon ou envoyer
-              directement votre demande pour validation.
+              {t.pageText}
             </p>
 
           </div>
 
-          {/* Formulaire */}
           <form
             onSubmit={handleSendRequest}
             className="flex w-full flex-col gap-8"
@@ -353,17 +933,17 @@ export default function CreationManifestation() {
 
               <div className={sectionHeaderClass}>
 
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-lg font-bold text-[#2864A6]">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-lg font-bold text-[#4F46E5]">
                   01
                 </div>
 
                 <div className="min-w-0 pt-1">
-                  <h2 className="text-lg font-bold text-[#142B4A]">
-                    Informations générales
+                  <h2 className="text-lg font-bold text-[#1E1B4B]">
+                    {t.section1Title}
                   </h2>
 
                   <p className="mt-2 text-sm leading-6 text-gray-500">
-                    Présentez votre manifestation scientifique.
+                    {t.section1Text}
                   </p>
                 </div>
 
@@ -374,7 +954,7 @@ export default function CreationManifestation() {
                 {/* Type */}
                 <div className="min-w-0">
                   <label className={labelClass}>
-                    Type de manifestation{" "}
+                    {t.type}{" "}
                     <span className="text-red-500">*</span>
                   </label>
 
@@ -384,13 +964,14 @@ export default function CreationManifestation() {
                     onChange={handleChange}
                     className={inputClass}
                   >
-                    <option value="">
-                      Sélectionner un type
-                    </option>
+                    <option value="">{t.selectType}</option>
 
-                    {eventTypes.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
+                    {eventTypes.map((item) => (
+                      <option
+                        key={item.value}
+                        value={item.value}
+                      >
+                        {t.typeLabels[item.value] || item.value}
                       </option>
                     ))}
                   </select>
@@ -402,10 +983,61 @@ export default function CreationManifestation() {
                   )}
                 </div>
 
-                {/* Titre */}
+                {/* Portée */}
                 <div className="min-w-0">
                   <label className={labelClass}>
-                    Titre de la manifestation{" "}
+                    {t.scope}{" "}
+                    <span className="text-red-500">*</span>
+                  </label>
+
+                  <select
+                    value={form.scope}
+                    onChange={handleScopeChange}
+                    disabled={
+                      form.type !==
+                      "École thématique ou école d'été"
+                    }
+                    className={inputClass}
+                  >
+                    <option value="">
+                      {form.type
+                        ? t.selectScope
+                        : t.chooseTypeFirst}
+                    </option>
+
+                    <option value="Locale">
+                      {t.scopeLocale}
+                    </option>
+
+                    <option value="Nationale">
+                      {t.scopeNational}
+                    </option>
+
+                    <option value="Internationale">
+                      {t.scopeInternational}
+                    </option>
+                  </select>
+
+                  {errors.scope && (
+                    <p className={errorClass}>
+                      {errors.scope}
+                    </p>
+                  )}
+
+                  {form.scope && (
+                    <p className="mt-2 text-xs text-gray-500">
+                      {t.minDelay}{" "}
+                      <strong>
+                        {getRequiredDays(form.scope)} {t.days}
+                      </strong>
+                    </p>
+                  )}
+                </div>
+
+                {/* Titre */}
+                <div className="min-w-0 md:col-span-2">
+                  <label className={labelClass}>
+                    {t.title}{" "}
                     <span className="text-red-500">*</span>
                   </label>
 
@@ -414,7 +1046,7 @@ export default function CreationManifestation() {
                     name="title"
                     value={form.title}
                     onChange={handleChange}
-                    placeholder="Ex : Conférence internationale sur l'IA"
+                    placeholder={t.titlePlaceholder}
                     className={inputClass}
                   />
 
@@ -428,7 +1060,7 @@ export default function CreationManifestation() {
                 {/* Organisateur */}
                 <div className="min-w-0 md:col-span-2">
                   <label className={labelClass}>
-                    Organisateur{" "}
+                    {t.organizer}{" "}
                     <span className="text-red-500">*</span>
                   </label>
 
@@ -437,7 +1069,7 @@ export default function CreationManifestation() {
                     name="organizer"
                     value={form.organizer}
                     onChange={handleChange}
-                    placeholder="Nom complet de l'organisateur"
+                    placeholder={t.organizerPlaceholder}
                     className={inputClass}
                   />
 
@@ -451,22 +1083,22 @@ export default function CreationManifestation() {
               </div>
             </section>
 
-            {/* SECTION 02 */}
+            {/* SECTION 02 — ORGANISATION */}
             <section className={sectionClass}>
 
               <div className={sectionHeaderClass}>
 
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-lg font-bold text-[#2864A6]">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-lg font-bold text-[#4F46E5]">
                   02
                 </div>
 
                 <div className="min-w-0 pt-1">
-                  <h2 className="text-lg font-bold text-[#142B4A]">
-                    Dates et localisation
+                  <h2 className="text-lg font-bold text-[#1E1B4B]">
+                    {t.section2Title}
                   </h2>
 
                   <p className="mt-2 text-sm leading-6 text-gray-500">
-                    Définissez la période et le lieu de l'événement.
+                    {t.section2Text}
                   </p>
                 </div>
 
@@ -474,10 +1106,167 @@ export default function CreationManifestation() {
 
               <div className={gridClass}>
 
-                {/* Date de début */}
+                {/* Entité */}
                 <div className="min-w-0">
                   <label className={labelClass}>
-                    Date de début{" "}
+                    {t.entityType}{" "}
+                    <span className="text-red-500">*</span>
+                  </label>
+
+                  <select
+                    name="organizerEntityType"
+                    value={form.organizerEntityType}
+                    onChange={handleChange}
+                    className={inputClass}
+                  >
+                    <option value="">{t.chooseEntity}</option>
+
+                    {organizerEntities.map((entity) => (
+                      <option
+                        key={entity.value}
+                        value={entity.value}
+                      >
+                        {currentLanguage === "fr"
+                          ? entity.labelFr
+                          : entity.labelEn}
+                      </option>
+                    ))}
+                  </select>
+
+                  {errors.organizerEntityType && (
+                    <p className={errorClass}>
+                      {errors.organizerEntityType}
+                    </p>
+                  )}
+                </div>
+
+                {/* Nom de l'entité */}
+                <div className="min-w-0">
+                  <label className={labelClass}>
+                    {t.entityName}{" "}
+                    <span className="text-red-500">*</span>
+                  </label>
+
+                  <input
+                    type="text"
+                    name="organizerEntity"
+                    value={form.organizerEntity}
+                    onChange={handleChange}
+                    placeholder={t.entityPlaceholder}
+                    className={inputClass}
+                  />
+
+                  {errors.organizerEntity && (
+                    <p className={errorClass}>
+                      {errors.organizerEntity}
+                    </p>
+                  )}
+                </div>
+
+                {/* Format */}
+                <div className="min-w-0 md:col-span-2">
+                  <label className={labelClass}>
+                    {t.format}{" "}
+                    <span className="text-red-500">*</span>
+                  </label>
+
+                  <select
+                    name="format"
+                    value={form.format}
+                    onChange={handleChange}
+                    className={inputClass}
+                  >
+                    <option value="">{t.chooseFormat}</option>
+
+                    {eventFormats.map((item) => (
+                      <option
+                        key={item.value}
+                        value={item.value}
+                      >
+                        {currentLanguage === "fr"
+                          ? item.labelFr
+                          : item.labelEn}
+                      </option>
+                    ))}
+                  </select>
+
+                  {errors.format && (
+                    <p className={errorClass}>
+                      {errors.format}
+                    </p>
+                  )}
+                </div>
+
+              </div>
+
+              {/* Circuit automatique */}
+              {form.organizerEntityType &&
+                form.scope && (
+                  <div className="mt-8 rounded-xl border border-[#DCE8F5] bg-[#F5F8FC] p-5">
+
+                    <h3 className="text-sm font-bold text-[#1E1B4B]">
+                      {t.circuitTitle}
+                    </h3>
+
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+
+                      {getValidationCircuit(form).map(
+                        (level, index) => {
+                          const labels = t.levels;
+
+                          return (
+                            <div
+                              key={level}
+                              className="flex items-center gap-2"
+                            >
+                              <span className="rounded-lg bg-white px-3 py-2 text-xs font-semibold text-[#4F46E5] shadow-sm">
+                                {labels[level]}
+                              </span>
+
+                              {index <
+                                getValidationCircuit(form).length - 1 && (
+                                <span className="text-gray-400">
+                                  →
+                                </span>
+                              )}
+                            </div>
+                          );
+                        }
+                      )}
+
+                    </div>
+                  </div>
+                )}
+
+            </section>
+
+            {/* SECTION 03 — DATES */}
+            <section className={sectionClass}>
+
+              <div className={sectionHeaderClass}>
+
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-lg font-bold text-[#4F46E5]">
+                  03
+                </div>
+
+                <div className="min-w-0 pt-1">
+                  <h2 className="text-lg font-bold text-[#1E1B4B]">
+                    {t.section3Title}
+                  </h2>
+
+                  <p className="mt-2 text-sm leading-6 text-gray-500">
+                    {t.section3Text}
+                  </p>
+                </div>
+
+              </div>
+
+              <div className={gridClass}>
+
+                {/* Date début */}
+                <div className="min-w-0">
+                  <label className={labelClass}>
+                    {t.startDate}{" "}
                     <span className="text-red-500">*</span>
                   </label>
 
@@ -496,10 +1285,10 @@ export default function CreationManifestation() {
                   )}
                 </div>
 
-                {/* Date de fin */}
+                {/* Date fin */}
                 <div className="min-w-0">
                   <label className={labelClass}>
-                    Date de fin{" "}
+                    {t.endDate}{" "}
                     <span className="text-red-500">*</span>
                   </label>
 
@@ -522,7 +1311,7 @@ export default function CreationManifestation() {
                 {/* Lieu */}
                 <div className="min-w-0 md:col-span-2">
                   <label className={labelClass}>
-                    Lieu de la manifestation{" "}
+                    {t.location}{" "}
                     <span className="text-red-500">*</span>
                   </label>
 
@@ -531,7 +1320,7 @@ export default function CreationManifestation() {
                     name="location"
                     value={form.location}
                     onChange={handleChange}
-                    placeholder="Université, faculté, ville..."
+                    placeholder={t.locationPlaceholder}
                     className={inputClass}
                   />
 
@@ -543,25 +1332,35 @@ export default function CreationManifestation() {
                 </div>
 
               </div>
+
+              <div className="mt-8 rounded-xl border border-blue-100 bg-blue-50/60 p-5">
+                <p className="text-sm font-semibold text-[#4F46E5]">
+                  {t.delayReminder}
+                </p>
+
+                <p className="mt-2 text-xs leading-6 text-gray-600">
+                  {t.delayText}
+                </p>
+              </div>
+
             </section>
 
-            {/* SECTION 03 */}
+            {/* SECTION 04 — OBJECTIFS ET BUDGET */}
             <section className={sectionClass}>
 
               <div className={sectionHeaderClass}>
 
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-lg font-bold text-[#2864A6]">
-                  03
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-lg font-bold text-[#4F46E5]">
+                  04
                 </div>
 
                 <div className="min-w-0 pt-1">
-                  <h2 className="text-lg font-bold text-[#142B4A]">
-                    Objectifs et budget
+                  <h2 className="text-lg font-bold text-[#1E1B4B]">
+                    {t.section4Title}
                   </h2>
 
                   <p className="mt-2 text-sm leading-6 text-gray-500">
-                    Décrivez les objectifs scientifiques et les
-                    ressources prévues.
+                    {t.section4Text}
                   </p>
                 </div>
 
@@ -572,7 +1371,7 @@ export default function CreationManifestation() {
                 {/* Objectifs */}
                 <div className="min-w-0">
                   <label className={labelClass}>
-                    Objectifs scientifiques{" "}
+                    {t.objectives}{" "}
                     <span className="text-red-500">*</span>
                   </label>
 
@@ -581,7 +1380,7 @@ export default function CreationManifestation() {
                     value={form.objectives}
                     onChange={handleChange}
                     rows={6}
-                    placeholder="Décrivez les objectifs scientifiques de la manifestation..."
+                    placeholder={t.objectivesPlaceholder}
                     className={`${inputClass} min-h-40 resize-y leading-7`}
                   />
 
@@ -592,34 +1391,120 @@ export default function CreationManifestation() {
                   )}
                 </div>
 
-                {/* Budget */}
-                <div className="w-full max-w-md">
-                  <label className={labelClass}>
-                    Budget prévisionnel
-                  </label>
+                {/* Budget par poste */}
+                <div className="w-full">
 
-                  <div className="relative">
-                    <input
-                      type="number"
-                      name="estimatedBudget"
-                      min="0"
-                      step="0.01"
-                      value={form.estimatedBudget}
-                      onChange={handleChange}
-                      placeholder="Ex : 250000"
-                      className={`${inputClass} pr-16`}
-                    />
+                  <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
 
-                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-400">
-                      DZD
-                    </span>
+                    <div>
+                      <label className="block text-sm font-semibold text-[#1E1B4B]">
+                        {t.budgetTitle}
+                      </label>
+
+                      <p className="mt-2 text-xs text-gray-500">
+                        {t.budgetText}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={addBudgetItem}
+                      className="rounded-xl border border-[#4F46E5] px-4 py-2.5 text-sm font-semibold text-[#4F46E5] transition hover:bg-blue-50"
+                    >
+                      {t.addBudget}
+                    </button>
+
                   </div>
 
-                  {errors.estimatedBudget && (
-                    <p className={errorClass}>
-                      {errors.estimatedBudget}
-                    </p>
-                  )}
+                  <div className="flex flex-col gap-4">
+
+                    {form.budgetItems.map((item, index) => (
+                      <div
+                        key={index}
+                        className="grid grid-cols-1 gap-4 rounded-xl border border-gray-100 bg-[#FAFBFD] p-5 md:grid-cols-[1fr_180px_auto]"
+                      >
+
+                        <div>
+                          <label className="mb-2 block text-xs font-semibold text-gray-600">
+                            {t.budgetItem}
+                          </label>
+
+                          <input
+                            type="text"
+                            value={item.label}
+                            onChange={(e) =>
+                              handleBudgetChange(
+                                index,
+                                "label",
+                                e.target.value
+                              )
+                            }
+                            placeholder={t.budgetItemPlaceholder}
+                            className={inputClass}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="mb-2 block text-xs font-semibold text-gray-600">
+                            {t.amount}
+                          </label>
+
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={item.amount}
+                            onChange={(e) =>
+                              handleBudgetChange(
+                                index,
+                                "amount",
+                                e.target.value
+                              )
+                            }
+                            placeholder="0"
+                            className={inputClass}
+                          />
+                        </div>
+
+                        <div className="flex items-end">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              removeBudgetItem(index)
+                            }
+                            disabled={
+                              form.budgetItems.length === 1
+                            }
+                            className="w-full rounded-xl border border-red-100 px-4 py-3 text-sm font-semibold text-red-500 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 md:w-auto"
+                          >
+                            {t.remove}
+                          </button>
+                        </div>
+
+                        {errors[`budget-${index}`] && (
+                          <p className={errorClass}>
+                            {errors[`budget-${index}`]}
+                          </p>
+                        )}
+
+                      </div>
+                    ))}
+
+                  </div>
+
+                  {/* Total */}
+                  <div className="mt-6 flex flex-col justify-between gap-3 rounded-xl bg-[#EAF1FA] p-5 sm:flex-row sm:items-center">
+
+                    <span className="text-sm font-bold text-[#1E1B4B]">
+                      {t.total}
+                    </span>
+
+                    <span className="text-xl font-extrabold text-[#4F46E5]">
+                      {calculateTotalBudget().toLocaleString(t.locale)} DZD
+                    </span>
+
+                  </div>
+
                 </div>
 
               </div>
@@ -632,19 +1517,17 @@ export default function CreationManifestation() {
 
                 <div className="flex min-w-0 items-start gap-4">
 
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-[#18A999] shadow-sm">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-[#0D9488] shadow-sm">
                     ✓
                   </div>
 
                   <div className="min-w-0 pt-1">
-                    <h3 className="text-sm font-bold text-[#142B4A]">
-                      Enregistrement et envoi
+                    <h3 className="text-sm font-bold text-[#1E1B4B]">
+                      {t.saveSectionTitle}
                     </h3>
 
                     <p className="mt-2 max-w-2xl text-xs leading-6 text-gray-500">
-                      Enregistrez votre proposition comme brouillon
-                      pour la modifier plus tard, ou envoyez-la au
-                      Doyen (N2) pour validation.
+                      {t.saveSectionText}
                     </p>
                   </div>
 
@@ -652,12 +1535,12 @@ export default function CreationManifestation() {
 
                 {/* Message */}
                 {saveMessage && (
-                  <div className="rounded-xl border border-blue-100 bg-white px-5 py-3 text-sm text-[#2864A6]">
+                  <div className="rounded-xl border border-blue-100 bg-white px-5 py-3 text-sm text-[#4F46E5]">
                     {saveMessage}
                   </div>
                 )}
 
-                {/* Deux boutons */}
+                {/* Boutons */}
                 <div className="flex flex-col justify-end gap-4 sm:flex-row">
 
                   <Button
@@ -667,9 +1550,7 @@ export default function CreationManifestation() {
                     disabled={saving}
                     className="w-full sm:w-auto"
                   >
-                    {saving
-                      ? "Enregistrement..."
-                      : "Enregistrer le brouillon"}
+                    {saving ? t.saving : t.saveDraft}
                   </Button>
 
                   <Button
@@ -678,9 +1559,7 @@ export default function CreationManifestation() {
                     disabled={saving}
                     className="w-full sm:w-auto"
                   >
-                    {saving
-                      ? "Envoi en cours..."
-                      : "Envoyer la demande"}
+                    {saving ? t.sending : t.sendRequest}
                   </Button>
 
                 </div>
@@ -692,8 +1571,7 @@ export default function CreationManifestation() {
 
           {/* Footer */}
           <footer className="py-10 text-center text-xs leading-6 text-gray-400">
-            © {new Date().getFullYear()} ANNOVA — Plateforme de gestion
-            des manifestations scientifiques
+            {t.footer}
           </footer>
 
         </div>

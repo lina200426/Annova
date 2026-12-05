@@ -294,7 +294,7 @@ export default function EdahabiaPaymentPage() {
               </p>
 
               <div className={styles.edahabiaCardBottom}>
-                <span>ANNOVA</span>
+                <span>UBMA NOVA</span>
                 <span>ALGÉRIE POSTE</span>
               </div>
             </div>

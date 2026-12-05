@@ -49,6 +49,7 @@ export async function POST(request) {
       apiKey: process.env.CLOUDINARY_API_KEY,
       folder: paramsToSign.folder,
       publicId: paramsToSign.public_id,
+      uploadPreset: paramsToSign.upload_preset,
     });
 
   } catch (error) {

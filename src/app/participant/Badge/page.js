@@ -145,7 +145,7 @@ export default function BadgePage() {
           }
 
           const qrToken =
-            latest.qrToken || `ANNOVA-${id}`;
+            latest.qrToken || `UBMA-NOVA-${id}`;
 
           const badgeIssuedAt =
             latest.badgeIssuedAt || serverTimestamp();
@@ -261,7 +261,7 @@ export default function BadgePage() {
         <article className="annova-document-sheet annova-badge-sheet print:shadow-none">
           <div className="document-brand-header text-center">
             <p className="text-sm font-bold tracking-[0.3em] text-teal-300">
-              ANNOVA
+              UBMA NOVA
             </p>
 
             <h1 className="mt-3 text-2xl font-bold">

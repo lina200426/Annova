@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -18,18 +17,171 @@ import { auth, db } from "@/lib/firebase";
 
 import Header from "@/components/layout/Header";
 import Button from "@/components/ui/Button";
+import useLanguage from "@/lib/useLanguage";
 
-// Filtres
-const filters = [
-  { label: "Toutes les demandes", value: "all" },
-  { label: "En attente N2", value: "pending_n2" },
-  { label: "Validées N2", value: "validation1" },
-  { label: "Refusées", value: "refused" },
-  { label: "Révision demandée", value: "revision" },
-];
+const copy = {
+  fr: {
+    loading: "Chargement de l'espace Doyen...",
+    filters: {
+      all: "Toutes les demandes",
+      pending: "En attente N2",
+      validated: "Validées N2",
+      refused: "Refusées",
+      revision: "Révision demandée",
+    },
+    loadError:
+      "Impossible de charger les manifestations. Vérifiez les autorisations Firestore.",
+    genericError: "Une erreur est survenue.",
+    decisionMessages: {
+      validation1: "La manifestation a été validée par N2.",
+      refused: "La manifestation a été refusée.",
+      revision: "Une révision a été demandée à l'organisateur.",
+    },
+    confirmationMessages: {
+      validation1: "Voulez-vous valider cette manifestation ?",
+      refused: "Voulez-vous vraiment refuser cette demande ?",
+      revision: "Voulez-vous demander une révision ?",
+    },
+    decisionError:
+      "Impossible de modifier le statut. Vérifiez les autorisations Firestore.",
+    accessDeniedTitle: "Accès non autorisé",
+    accessDeniedText: "Cette page est réservée au Doyen (N2).",
+    backHome: "Retour à l'accueil",
+    statuses: {
+      pending_n2: "En attente N2",
+      validation1: "Validée N2",
+      refused: "Refusée",
+      revision: "Révision demandée",
+    },
+    unknown: "Inconnu",
+    areaLabel: "ESPACE DOYEN — N2",
+    pageTitle: "Validation des manifestations",
+    pageText:
+      "Consultez les demandes des organisateurs et prenez une décision concernant leur validation.",
+    statAll: "Toutes les demandes",
+    statPending: "En attente N2",
+    statValidated: "Validées N2",
+    statRefused: "Refusées",
+    listTitle: "Liste des manifestations",
+    shown: (count) => `${count} demande(s) affichée(s)`,
+    searchPlaceholder: "Rechercher une manifestation...",
+    thEvent: "Manifestation",
+    thOrganizer: "Organisateur",
+    thDates: "Dates",
+    thLocation: "Lieu",
+    thStatus: "Statut",
+    thActions: "Actions",
+    untitled: "Sans titre",
+    typeMissing: "Type non renseigné",
+    notProvided: "Non renseigné",
+    start: "Début :",
+    end: "Fin :",
+    viewDetails: "Voir les détails",
+    validate: "Valider",
+    requestRevision: "Demander révision",
+    refuse: "Refuser",
+    empty: "Aucune manifestation trouvée",
+    emptyHint: "Modifiez le filtre ou la recherche.",
+    detailsEyebrow: "DÉTAILS DE LA MANIFESTATION",
+    generalInfo: "Informations générales",
+    type: "Type",
+    organizer: "Organisateur",
+    email: "Email",
+    location: "Lieu",
+    datesBudget: "Dates et budget",
+    startDate: "Date de début",
+    endDate: "Date de fin",
+    budget: "Budget prévisionnel",
+    status: "Statut",
+    objectives: "Objectifs scientifiques",
+    objectivesMissing: "Non renseignés",
+    close: "Fermer",
+    footer: `© ${new Date().getFullYear()} UBMA NOVA — Espace Doyen N2`,
+  },
+  en: {
+    loading: "Loading the Dean workspace...",
+    filters: {
+      all: "All requests",
+      pending: "Pending N2",
+      validated: "Approved N2",
+      refused: "Rejected",
+      revision: "Revision requested",
+    },
+    loadError:
+      "Unable to load events. Please check the Firestore permissions.",
+    genericError: "Something went wrong.",
+    decisionMessages: {
+      validation1: "The event was approved by N2.",
+      refused: "The event was rejected.",
+      revision: "A revision was requested from the organizer.",
+    },
+    confirmationMessages: {
+      validation1: "Do you want to approve this event?",
+      refused: "Do you really want to reject this request?",
+      revision: "Do you want to request a revision?",
+    },
+    decisionError:
+      "Unable to change the status. Please check the Firestore permissions.",
+    accessDeniedTitle: "Unauthorized access",
+    accessDeniedText: "This page is reserved for the Dean (N2).",
+    backHome: "Back to home",
+    statuses: {
+      pending_n2: "Pending N2",
+      validation1: "Approved N2",
+      refused: "Rejected",
+      revision: "Revision requested",
+    },
+    unknown: "Unknown",
+    areaLabel: "DEAN AREA — N2",
+    pageTitle: "Event validation",
+    pageText:
+      "Review the organizers' requests and decide on their validation.",
+    statAll: "All requests",
+    statPending: "Pending N2",
+    statValidated: "Approved N2",
+    statRefused: "Rejected",
+    listTitle: "List of events",
+    shown: (count) => `${count} request(s) displayed`,
+    searchPlaceholder: "Search for an event...",
+    thEvent: "Event",
+    thOrganizer: "Organizer",
+    thDates: "Dates",
+    thLocation: "Location",
+    thStatus: "Status",
+    thActions: "Actions",
+    untitled: "Untitled",
+    typeMissing: "Type not provided",
+    notProvided: "Not provided",
+    start: "Start:",
+    end: "End:",
+    viewDetails: "View details",
+    validate: "Approve",
+    requestRevision: "Request revision",
+    refuse: "Reject",
+    empty: "No event found",
+    emptyHint: "Change the filter or the search.",
+    detailsEyebrow: "EVENT DETAILS",
+    generalInfo: "General information",
+    type: "Type",
+    organizer: "Organizer",
+    email: "Email",
+    location: "Location",
+    datesBudget: "Dates and budget",
+    startDate: "Start date",
+    endDate: "End date",
+    budget: "Estimated budget",
+    status: "Status",
+    objectives: "Scientific objectives",
+    objectivesMissing: "Not provided",
+    close: "Close",
+    footer: `© ${new Date().getFullYear()} UBMA NOVA — Dean area N2`,
+  },
+};
 
 export default function ValidationN2() {
   const router = useRouter();
+  const { language } = useLanguage();
+  const t = copy[language === "en" ? "en" : "fr"];
 
   const [user, setUser] = useState(null);
   const [events, setEvents] = useState([]);
@@ -118,9 +270,7 @@ export default function ValidationN2() {
               );
 
               if (!cancelled) {
-                setMessage(
-                  "Impossible de charger les manifestations. Vérifiez les autorisations Firestore."
-                );
+                setMessage(t.loadError);
                 setLoading(false);
               }
             }
@@ -130,7 +280,7 @@ export default function ValidationN2() {
           console.error("Erreur :", error);
 
           if (!cancelled) {
-            setMessage("Une erreur est survenue.");
+            setMessage(t.genericError);
             setLoading(false);
           }
         }
@@ -145,6 +295,7 @@ export default function ValidationN2() {
         unsubscribeEvents();
       }
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
   // Statistiques
@@ -192,19 +343,7 @@ export default function ValidationN2() {
   const handleDecision = async (event, newStatus) => {
     if (!user || updatingId) return;
 
-    const decisionMessages = {
-      validation1: "La manifestation a été validée par N2.",
-      refused: "La manifestation a été refusée.",
-      revision: "Une révision a été demandée à l'organisateur.",
-    };
-
-    const confirmationMessages = {
-      validation1: "Voulez-vous valider cette manifestation ?",
-      refused: "Voulez-vous vraiment refuser cette demande ?",
-      revision: "Voulez-vous demander une révision ?",
-    };
-
-    if (!window.confirm(confirmationMessages[newStatus])) {
+    if (!window.confirm(t.confirmationMessages[newStatus])) {
       return;
     }
 
@@ -220,15 +359,13 @@ export default function ValidationN2() {
         updatedAt: serverTimestamp(),
       });
 
-      setMessage(decisionMessages[newStatus]);
+      setMessage(t.decisionMessages[newStatus]);
       setSelectedEvent(null);
 
     } catch (error) {
       console.error("Erreur de validation :", error);
 
-      setMessage(
-        "Impossible de modifier le statut. Vérifiez les autorisations Firestore."
-      );
+      setMessage(t.decisionError);
 
     } finally {
       setUpdatingId(null);
@@ -238,10 +375,8 @@ export default function ValidationN2() {
   // Chargement
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F5F7FA]">
-        <p className="font-semibold text-[#142B4A]">
-          Chargement de l'espace Doyen...
-        </p>
+      <main className="flex min-h-screen items-center justify-center bg-[#F7F6FC]">
+        <p className="font-semibold text-[#1E1B4B]">{t.loading}</p>
       </main>
     );
   }
@@ -249,21 +384,21 @@ export default function ValidationN2() {
   // Accès refusé
   if (accessDenied) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F5F7FA] p-6">
+      <main className="flex min-h-screen items-center justify-center bg-[#F7F6FC] p-6">
         <div className="w-full max-w-md rounded-2xl bg-white p-10 text-center shadow-sm">
-          <h1 className="text-xl font-bold text-[#142B4A]">
-            Accès non autorisé
+          <h1 className="text-xl font-bold text-[#1E1B4B]">
+            {t.accessDeniedTitle}
           </h1>
 
           <p className="mt-3 text-sm leading-6 text-gray-500">
-            Cette page est réservée au Doyen (N2).
+            {t.accessDeniedText}
           </p>
 
           <Button
             onClick={() => router.push("/")}
             className="mt-6"
           >
-            Retour à l'accueil
+            {t.backHome}
           </Button>
         </div>
       </main>
@@ -284,61 +419,62 @@ export default function ValidationN2() {
 
   // Nom du statut
   const getStatusLabel = (status) => {
-    const labels = {
-      pending_n2: "En attente N2",
-      validation1: "Validée N2",
-      refused: "Refusée",
-      revision: "Révision demandée",
-    };
-
-    return labels[status] || status || "Inconnu";
+    return t.statuses[status] || status || t.unknown;
   };
 
-  return (
-    <main className="min-h-screen w-full bg-[#F5F7FA]">
+  const filterOptions = [
+    { label: t.filters.all, value: "all" },
+    { label: t.filters.pending, value: "pending_n2" },
+    { label: t.filters.validated, value: "validation1" },
+    { label: t.filters.refused, value: "refused" },
+    { label: t.filters.revision, value: "revision" },
+  ];
 
-      <Header onBack={() => router.back()} />
+  return (
+    <main className="min-h-screen w-full bg-[#F7F6FC]">
+
+      <Header variant="dashboard" onBack={() => router.back()} />
 
       <div className="w-full px-5 py-10 sm:px-8 lg:px-12">
 
         {/* En-tête */}
         <div className="mb-9">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-[#EAF1FA] px-4 py-2 text-xs font-bold text-[#2864A6]">
-            <span className="h-2 w-2 rounded-full bg-[#18A999]" />
-            ESPACE DOYEN — N2
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-[#EAF1FA] px-4 py-2 text-xs font-bold text-[#4F46E5]">
+            <span className="h-2 w-2 rounded-full bg-[#0D9488]" />
+            {t.areaLabel}
           </div>
 
-          <h1 className="text-3xl font-extrabold text-[#142B4A] sm:text-4xl">
-            Validation des manifestations
+          <h1 className="text-3xl font-extrabold text-[#1E1B4B] sm:text-4xl">
+            {t.pageTitle}
           </h1>
 
           <p className="mt-3 text-sm leading-7 text-gray-500">
-            Consultez les demandes des organisateurs et prenez une décision concernant leur validation.
+            {t.pageText}
           </p>
         </div>
 
         {/* Statistiques */}
         <div className="mb-8 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
-            title="Toutes les demandes"
+            title={t.statAll}
             value={statistics.total}
             color="blue"
           />
 
           <StatCard
-            title="En attente N2"
+            title={t.statPending}
             value={statistics.pending}
             color="orange"
           />
 
           <StatCard
-            title="Validées N2"
+            title={t.statValidated}
             value={statistics.validated}
             color="green"
           />
 
           <StatCard
-            title="Refusées"
+            title={t.statRefused}
             value={statistics.refused}
             color="red"
           />
@@ -346,7 +482,7 @@ export default function ValidationN2() {
 
         {/* Message */}
         {message && (
-          <div className="mb-6 rounded-xl border border-blue-100 bg-white px-5 py-4 text-sm text-[#2864A6]">
+          <div className="mb-6 rounded-xl border border-blue-100 bg-white px-5 py-4 text-sm text-[#4F46E5]">
             {message}
           </div>
         )}
@@ -359,12 +495,12 @@ export default function ValidationN2() {
 
             <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
               <div>
-                <h2 className="text-xl font-bold text-[#142B4A]">
-                  Liste des manifestations
+                <h2 className="text-xl font-bold text-[#1E1B4B]">
+                  {t.listTitle}
                 </h2>
 
                 <p className="mt-2 text-sm text-gray-500">
-                  {filteredEvents.length} demande(s) affichée(s)
+                  {t.shown(filteredEvents.length)}
                 </p>
               </div>
 
@@ -372,21 +508,21 @@ export default function ValidationN2() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Rechercher une manifestation..."
-                className="w-full rounded-xl border border-gray-200 bg-[#FAFBFD] px-5 py-3.5 text-sm outline-none transition focus:border-[#2864A6] focus:ring-4 focus:ring-blue-50 xl:max-w-md"
+                placeholder={t.searchPlaceholder}
+                className="w-full rounded-xl border border-gray-200 bg-[#FAFBFD] px-5 py-3.5 text-sm outline-none transition focus:border-[#4F46E5] focus:ring-4 focus:ring-blue-50 xl:max-w-md"
               />
             </div>
 
             <div className="mt-7 flex flex-wrap gap-3">
-              {filters.map((filter) => (
+              {filterOptions.map((filter) => (
                 <button
                   key={filter.value}
                   type="button"
                   onClick={() => setActiveFilter(filter.value)}
                   className={`rounded-xl px-5 py-3 text-sm font-bold transition ${
                     activeFilter === filter.value
-                      ? "bg-[#2864A6] text-white shadow-sm"
-                      : "bg-[#F5F7FA] text-gray-500 hover:bg-blue-50 hover:text-[#2864A6]"
+                      ? "bg-[#4F46E5] text-white shadow-sm"
+                      : "bg-[#F7F6FC] text-gray-500 hover:bg-blue-50 hover:text-[#4F46E5]"
                   }`}
                 >
                   {filter.label}
@@ -402,27 +538,27 @@ export default function ValidationN2() {
               <thead className="bg-[#F8FAFC]">
                 <tr>
                   <th className="w-[22%] px-7 py-5 text-xs font-bold uppercase tracking-wide text-gray-400">
-                    Manifestation
+                    {t.thEvent}
                   </th>
 
                   <th className="w-[18%] px-7 py-5 text-xs font-bold uppercase tracking-wide text-gray-400">
-                    Organisateur
+                    {t.thOrganizer}
                   </th>
 
                   <th className="w-[16%] px-7 py-5 text-xs font-bold uppercase tracking-wide text-gray-400">
-                    Dates
+                    {t.thDates}
                   </th>
 
                   <th className="w-[15%] px-7 py-5 text-xs font-bold uppercase tracking-wide text-gray-400">
-                    Lieu
+                    {t.thLocation}
                   </th>
 
                   <th className="w-[14%] px-7 py-5 text-xs font-bold uppercase tracking-wide text-gray-400">
-                    Statut
+                    {t.thStatus}
                   </th>
 
                   <th className="w-[15%] px-7 py-5 text-xs font-bold uppercase tracking-wide text-gray-400">
-                    Actions
+                    {t.thActions}
                   </th>
                 </tr>
               </thead>
@@ -435,18 +571,18 @@ export default function ValidationN2() {
                   >
 
                     <td className="px-7 py-6">
-                      <p className="break-words text-sm font-bold leading-6 text-[#142B4A]">
-                        {event.title || "Sans titre"}
+                      <p className="break-words text-sm font-bold leading-6 text-[#1E1B4B]">
+                        {event.title || t.untitled}
                       </p>
 
                       <p className="mt-2 text-xs text-gray-400">
-                        {event.type || "Type non renseigné"}
+                        {event.type || t.typeMissing}
                       </p>
                     </td>
 
                     <td className="px-7 py-6">
-                      <p className="break-words text-sm font-semibold text-[#142B4A]">
-                        {event.organizer || "Non renseigné"}
+                      <p className="break-words text-sm font-semibold text-[#1E1B4B]">
+                        {event.organizer || t.notProvided}
                       </p>
 
                       <p className="mt-2 break-all text-xs text-gray-400">
@@ -456,15 +592,15 @@ export default function ValidationN2() {
 
                     <td className="px-7 py-6 text-sm leading-7 text-gray-500">
                       <p>
-                        <span className="font-semibold text-[#142B4A]">
-                          Début :
+                        <span className="font-semibold text-[#1E1B4B]">
+                          {t.start}
                         </span>{" "}
                         {event.startDate || "—"}
                       </p>
 
                       <p>
-                        <span className="font-semibold text-[#142B4A]">
-                          Fin :
+                        <span className="font-semibold text-[#1E1B4B]">
+                          {t.end}
                         </span>{" "}
                         {event.endDate || "—"}
                       </p>
@@ -490,9 +626,9 @@ export default function ValidationN2() {
                         <button
                           type="button"
                           onClick={() => setSelectedEvent(event)}
-                          className="text-sm font-bold text-[#2864A6] hover:underline"
+                          className="text-sm font-bold text-[#4F46E5] hover:underline"
                         >
-                          Voir les détails
+                          {t.viewDetails}
                         </button>
 
                         {event.status === "pending_n2" && (
@@ -505,7 +641,7 @@ export default function ValidationN2() {
                               }
                               className="text-sm font-bold text-emerald-600 hover:underline disabled:opacity-50"
                             >
-                              Valider
+                              {t.validate}
                             </button>
 
                             <button
@@ -516,7 +652,7 @@ export default function ValidationN2() {
                               }
                               className="text-sm font-bold text-purple-600 hover:underline disabled:opacity-50"
                             >
-                              Demander révision
+                              {t.requestRevision}
                             </button>
 
                             <button
@@ -527,7 +663,7 @@ export default function ValidationN2() {
                               }
                               className="text-sm font-bold text-red-600 hover:underline disabled:opacity-50"
                             >
-                              Refuser
+                              {t.refuse}
                             </button>
                           </>
                         )}
@@ -540,12 +676,12 @@ export default function ValidationN2() {
                 {filteredEvents.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-6 py-20 text-center">
-                      <p className="text-base font-bold text-[#142B4A]">
-                        Aucune manifestation trouvée
+                      <p className="text-base font-bold text-[#1E1B4B]">
+                        {t.empty}
                       </p>
 
                       <p className="mt-2 text-sm text-gray-400">
-                        Modifiez le filtre ou la recherche.
+                        {t.emptyHint}
                       </p>
                     </td>
                   </tr>
@@ -557,18 +693,18 @@ export default function ValidationN2() {
 
         {/* Fenêtre des détails */}
         {selectedEvent && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#142B4A]/50 p-4">
+          <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#1E1B4B]/50 p-4">
 
             <div className="my-8 w-full max-w-3xl rounded-2xl bg-white p-6 shadow-xl sm:p-9">
 
               <div className="mb-8 flex items-start justify-between border-b border-gray-100 pb-6">
                 <div>
-                  <p className="text-xs font-bold tracking-wide text-[#2864A6]">
-                    DÉTAILS DE LA MANIFESTATION
+                  <p className="text-xs font-bold tracking-wide text-[#4F46E5]">
+                    {t.detailsEyebrow}
                   </p>
 
-                  <h2 className="mt-3 text-2xl font-extrabold text-[#142B4A]">
-                    {selectedEvent.title || "Sans titre"}
+                  <h2 className="mt-3 text-2xl font-extrabold text-[#1E1B4B]">
+                    {selectedEvent.title || t.untitled}
                   </h2>
                 </div>
 
@@ -583,15 +719,31 @@ export default function ValidationN2() {
 
               {/* Informations générales */}
               <div className="mb-7">
-                <h3 className="mb-5 text-base font-bold text-[#142B4A]">
-                  Informations générales
+                <h3 className="mb-5 text-base font-bold text-[#1E1B4B]">
+                  {t.generalInfo}
                 </h3>
 
                 <div className="grid gap-6 sm:grid-cols-2">
-                  <Detail label="Type" value={selectedEvent.type} />
-                  <Detail label="Organisateur" value={selectedEvent.organizer} />
-                  <Detail label="Email" value={selectedEvent.organizerEmail} />
-                  <Detail label="Lieu" value={selectedEvent.location} />
+                  <Detail
+                    label={t.type}
+                    value={selectedEvent.type}
+                    fallback={t.notProvided}
+                  />
+                  <Detail
+                    label={t.organizer}
+                    value={selectedEvent.organizer}
+                    fallback={t.notProvided}
+                  />
+                  <Detail
+                    label={t.email}
+                    value={selectedEvent.organizerEmail}
+                    fallback={t.notProvided}
+                  />
+                  <Detail
+                    label={t.location}
+                    value={selectedEvent.location}
+                    fallback={t.notProvided}
+                  />
                 </div>
               </div>
 
@@ -599,32 +751,34 @@ export default function ValidationN2() {
 
               {/* Dates et budget */}
               <div className="mb-7">
-                <h3 className="mb-5 text-base font-bold text-[#142B4A]">
-                  Dates et budget
+                <h3 className="mb-5 text-base font-bold text-[#1E1B4B]">
+                  {t.datesBudget}
                 </h3>
 
                 <div className="grid gap-6 sm:grid-cols-2">
                   <Detail
-                    label="Date de début"
+                    label={t.startDate}
                     value={selectedEvent.startDate}
+                    fallback={t.notProvided}
                   />
 
                   <Detail
-                    label="Date de fin"
+                    label={t.endDate}
                     value={selectedEvent.endDate}
+                    fallback={t.notProvided}
                   />
 
                   <Detail
-                    label="Budget prévisionnel"
+                    label={t.budget}
                     value={
                       selectedEvent.estimatedBudget != null
                         ? `${selectedEvent.estimatedBudget} DZD`
-                        : "Non renseigné"
+                        : t.notProvided
                     }
                   />
 
                   <Detail
-                    label="Statut"
+                    label={t.status}
                     value={getStatusLabel(selectedEvent.status)}
                   />
                 </div>
@@ -634,13 +788,13 @@ export default function ValidationN2() {
 
               {/* Objectifs scientifiques */}
               <div>
-                <h3 className="mb-4 text-base font-bold text-[#142B4A]">
-                  Objectifs scientifiques
+                <h3 className="mb-4 text-base font-bold text-[#1E1B4B]">
+                  {t.objectives}
                 </h3>
 
-                <div className="rounded-xl bg-[#F5F7FA] p-5">
+                <div className="rounded-xl bg-[#F7F6FC] p-5">
                   <p className="whitespace-pre-wrap text-sm leading-7 text-gray-600">
-                    {selectedEvent.objectives || "Non renseignés"}
+                    {selectedEvent.objectives || t.objectivesMissing}
                   </p>
                 </div>
               </div>
@@ -650,7 +804,7 @@ export default function ValidationN2() {
                   variant="outline"
                   onClick={() => setSelectedEvent(null)}
                 >
-                  Fermer
+                  {t.close}
                 </Button>
               </div>
 
@@ -660,7 +814,7 @@ export default function ValidationN2() {
 
         {/* Footer */}
         <footer className="py-10 text-center text-xs text-gray-400">
-          © {new Date().getFullYear()} ANNOVA — Espace Doyen N2
+          {t.footer}
         </footer>
 
       </div>
@@ -681,11 +835,9 @@ function StatCard({ title, value, color }) {
     <div
       className={`rounded-2xl border ${colors[color]} bg-white p-6 shadow-sm`}
     >
-      <p className="text-sm font-medium text-gray-500">
-        {title}
-      </p>
+      <p className="text-sm font-medium text-gray-500">{title}</p>
 
-      <p className="mt-3 text-3xl font-extrabold text-[#142B4A]">
+      <p className="mt-3 text-3xl font-extrabold text-[#1E1B4B]">
         {value}
       </p>
     </div>
@@ -693,15 +845,15 @@ function StatCard({ title, value, color }) {
 }
 
 // Affichage d'une information
-function Detail({ label, value }) {
+function Detail({ label, value, fallback = "—" }) {
   return (
     <div className="min-w-0">
       <p className="text-xs font-semibold text-gray-400">
         {label}
       </p>
 
-      <p className="mt-2 break-words text-sm font-semibold text-[#142B4A]">
-        {value || "Non renseigné"}
+      <p className="mt-2 break-words text-sm font-semibold text-[#1E1B4B]">
+        {value || fallback}
       </p>
     </div>
   );

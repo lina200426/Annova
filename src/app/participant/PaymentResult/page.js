@@ -32,7 +32,7 @@ export default function PaymentResultPage() {
 
   const translations = {
     fr: {
-      brand: "ANNOVA",
+      brand: "UBMA NOVA",
       dashboard: "Tableau de bord",
       titleSuccess: "Paiement confirmé !",
       titleFailed: "Paiement échoué",
@@ -98,7 +98,7 @@ export default function PaymentResultPage() {
     },
 
     en: {
-      brand: "ANNOVA",
+      brand: "UBMA NOVA",
       dashboard: "Dashboard",
       titleSuccess: "Payment Confirmed!",
       titleFailed: "Payment Failed",
@@ -507,7 +507,7 @@ export default function PaymentResultPage() {
       pdf.setTextColor(255, 255, 255);
       pdf.setFont("helvetica", "bold");
       pdf.setFontSize(23);
-      pdf.text("ANNOVA", 20, 20);
+      pdf.text("UBMA NOVA", 20, 20);
 
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(11);
@@ -631,7 +631,7 @@ export default function PaymentResultPage() {
 
       // Download PDF
       pdf.save(
-        `ANNOVA-Receipt-${registration.id}.pdf`
+        `UBMA-NOVA-Receipt-${registration.id}.pdf`
       );
 
     } catch (error) {
@@ -877,7 +877,7 @@ export default function PaymentResultPage() {
 
           {/* Footer */}
           <p className="text-center text-slate-400 text-sm mt-8">
-            © {new Date().getFullYear()} ANNOVA — {t.footer}
+            © {new Date().getFullYear()} UBMA NOVA — {t.footer}
           </p>
 
         </div>

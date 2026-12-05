@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -15,10 +14,116 @@ import {
 } from "firebase/firestore";
 
 import { auth, db } from "@/lib/firebase";
+import Header from "@/components/layout/Header";
+import Sidebar from "@/components/layout/Sidebar";
+import useLanguage from "@/lib/useLanguage";
+
+const copy = {
+  fr: {
+    loading: "Chargement des informations du membre...",
+    eventMissing: "Cet événement n'existe pas.",
+    memberMissing: "Ce membre n'existe pas.",
+    loadError:
+      "Impossible de charger les informations du membre.",
+    updateError: "Impossible de modifier ce membre.",
+    required: "Veuillez remplir tous les champs obligatoires.",
+    invalidEmail: "Veuillez saisir une adresse email valide.",
+    eventNotFound: "Événement introuvable.",
+    notAllowedUpdate:
+      "Vous n'êtes pas autorisé à modifier ce comité.",
+    memberGone: "Ce membre n'existe plus.",
+    updated:
+      "Les informations du membre ont été mises à jour.",
+    notAllowedDelete:
+      "Vous n'êtes pas autorisé à supprimer ce membre.",
+    deleteError: "Impossible de supprimer ce membre.",
+    confirmDelete: (name) =>
+      `Voulez-vous vraiment supprimer ${name} du comité scientifique ?`,
+    notFoundOrUnauthorized:
+      "Membre introuvable ou accès non autorisé.",
+    backCommittee: "← Retour au comité",
+    backCommitteeLong: "← Retour au comité scientifique",
+    pageLabel: "MODIFICATION D'UN MEMBRE",
+    smallLabel: "GESTION DU COMITÉ SCIENTIFIQUE",
+    title: "Modifier un membre",
+    intro:
+      "Modifiez les informations et les responsabilités de ce membre au sein du comité scientifique.",
+    information: "INFORMATIONS",
+    editHint:
+      "Modifiez les champs nécessaires puis enregistrez.",
+    statusActive: "Actif",
+    statusInactive: "Inactif",
+    fullName: "Nom complet *",
+    email: "Adresse email *",
+    affiliation: "Université / Institution *",
+    speciality: "Spécialité scientifique *",
+    role: "Rôle dans le comité *",
+    roleOptions: {
+      evaluateur: "Évaluateur",
+      president: "Président",
+      rapporteur: "Rapporteur",
+      membre: "Membre",
+    },
+    status: "Statut *",
+    saving: "Enregistrement...",
+    save: "Enregistrer les modifications",
+    deleting: "Suppression...",
+    delete: "Supprimer ce membre",
+  },
+  en: {
+    loading: "Loading the member information...",
+    eventMissing: "This event does not exist.",
+    memberMissing: "This member does not exist.",
+    loadError: "Unable to load the member information.",
+    updateError: "Unable to edit this member.",
+    required: "Please fill in all required fields.",
+    invalidEmail: "Please enter a valid email address.",
+    eventNotFound: "Event not found.",
+    notAllowedUpdate:
+      "You are not allowed to edit this committee.",
+    memberGone: "This member no longer exists.",
+    updated: "The member information was updated.",
+    notAllowedDelete:
+      "You are not allowed to delete this member.",
+    deleteError: "Unable to delete this member.",
+    confirmDelete: (name) =>
+      `Do you really want to remove ${name} from the scientific committee?`,
+    notFoundOrUnauthorized: "Member not found or unauthorized access.",
+    backCommittee: "← Back to the committee",
+    backCommitteeLong: "← Back to the scientific committee",
+    pageLabel: "EDIT A MEMBER",
+    smallLabel: "SCIENTIFIC COMMITTEE MANAGEMENT",
+    title: "Edit a member",
+    intro:
+      "Edit the information and responsibilities of this member within the scientific committee.",
+    information: "INFORMATION",
+    editHint: "Edit the necessary fields then save.",
+    statusActive: "Active",
+    statusInactive: "Inactive",
+    fullName: "Full name *",
+    email: "Email address *",
+    affiliation: "University / Institution *",
+    speciality: "Scientific speciality *",
+    role: "Committee role *",
+    roleOptions: {
+      evaluateur: "Evaluator",
+      president: "President",
+      rapporteur: "Rapporteur",
+      membre: "Member",
+    },
+    status: "Status *",
+    saving: "Saving...",
+    save: "Save changes",
+    deleting: "Deleting...",
+    delete: "Delete this member",
+  },
+};
 
 export default function EditCommitteeMemberPage() {
   const { eventId, comiteId } = useParams();
   const router = useRouter();
+  const { language } = useLanguage();
+  const t = copy[language === "en" ? "en" : "fr"];
 
   const [user, setUser] = useState(null);
   const [member, setMember] = useState(null);
@@ -45,79 +150,83 @@ export default function EditCommitteeMemberPage() {
 
     let cancelled = false;
 
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      if (!currentUser) {
-        router.replace("/auth");
-        return;
+    const unsubscribe = onAuthStateChanged(
+      auth,
+      async (currentUser) => {
+        if (!currentUser) {
+          router.replace("/auth");
+          return;
+        }
+
+        setUser(currentUser);
+
+        try {
+          const eventRef = doc(db, "events", eventId);
+          const eventSnap = await getDoc(eventRef);
+
+          if (cancelled) return;
+
+          if (!eventSnap.exists()) {
+            setError(t.eventMissing);
+            setLoading(false);
+            return;
+          }
+
+          if (eventSnap.data().createdBy !== currentUser.uid) {
+            router.replace("/unauthorized");
+            return;
+          }
+
+          const memberRef = doc(
+            db,
+            "events",
+            eventId,
+            "committee",
+            comiteId
+          );
+
+          const memberSnap = await getDoc(memberRef);
+
+          if (cancelled) return;
+
+          if (!memberSnap.exists()) {
+            setError(t.memberMissing);
+            setLoading(false);
+            return;
+          }
+
+          const memberData = memberSnap.data();
+
+          setMember({
+            id: memberSnap.id,
+            ...memberData,
+          });
+
+          setForm({
+            fullName: memberData.fullName || "",
+            email: memberData.email || "",
+            affiliation: memberData.affiliation || "",
+            speciality: memberData.speciality || "",
+            role: memberData.role || "evaluateur",
+            status: memberData.status || "active",
+          });
+
+          setLoading(false);
+        } catch (err) {
+          console.error("Erreur chargement membre:", err);
+          if (!cancelled) {
+            setError(t.loadError);
+            setLoading(false);
+          }
+        }
       }
-
-      setUser(currentUser);
-
-      try {
-        const eventRef = doc(db, "events", eventId);
-        const eventSnap = await getDoc(eventRef);
-
-        if (cancelled) return;
-
-        if (!eventSnap.exists()) {
-          setError("Cet événement n'existe pas.");
-          setLoading(false);
-          return;
-        }
-
-        if (eventSnap.data().createdBy !== currentUser.uid) {
-          router.replace("/unauthorized");
-          return;
-        }
-
-        const memberRef = doc(
-          db,
-          "events",
-          eventId,
-          "committee",
-          comiteId
-        );
-
-        const memberSnap = await getDoc(memberRef);
-
-        if (cancelled) return;
-
-        if (!memberSnap.exists()) {
-          setError("Ce membre n'existe pas.");
-          setLoading(false);
-          return;
-        }
-
-        const memberData = memberSnap.data();
-
-        setMember({
-          id: memberSnap.id,
-          ...memberData,
-        });
-
-        setForm({
-          fullName: memberData.fullName || "",
-          email: memberData.email || "",
-          affiliation: memberData.affiliation || "",
-          speciality: memberData.speciality || "",
-          role: memberData.role || "evaluateur",
-          status: memberData.status || "active",
-        });
-
-        setLoading(false);
-      } catch (err) {
-        console.error("Erreur chargement membre:", err);
-        if (!cancelled) {
-          setError("Impossible de charger les informations du membre.");
-          setLoading(false);
-        }
-      }
-    });
+    );
 
     return () => {
       cancelled = true;
       unsubscribe();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventId, comiteId, router]);
 
   // 2. Modification des champs
@@ -138,7 +247,7 @@ export default function EditCommitteeMemberPage() {
     setSuccess("");
 
     if (!user || !member) {
-      setError("Impossible de modifier ce membre.");
+      setError(t.updateError);
       return;
     }
 
@@ -148,14 +257,14 @@ export default function EditCommitteeMemberPage() {
     const speciality = form.speciality.trim();
 
     if (!fullName || !email || !affiliation || !speciality) {
-      setError("Veuillez remplir tous les champs obligatoires.");
+      setError(t.required);
       return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailRegex.test(email)) {
-      setError("Veuillez saisir une adresse email valide.");
+      setError(t.invalidEmail);
       return;
     }
 
@@ -167,11 +276,11 @@ export default function EditCommitteeMemberPage() {
       const eventSnap = await getDoc(eventRef);
 
       if (!eventSnap.exists()) {
-        throw new Error("Événement introuvable.");
+        throw new Error(t.eventNotFound);
       }
 
       if (eventSnap.data().createdBy !== user.uid) {
-        throw new Error("Vous n'êtes pas autorisé à modifier ce comité.");
+        throw new Error(t.notAllowedUpdate);
       }
 
       const memberRef = doc(
@@ -185,7 +294,7 @@ export default function EditCommitteeMemberPage() {
       const memberSnap = await getDoc(memberRef);
 
       if (!memberSnap.exists()) {
-        throw new Error("Ce membre n'existe plus.");
+        throw new Error(t.memberGone);
       }
 
       await updateDoc(memberRef, {
@@ -198,7 +307,7 @@ export default function EditCommitteeMemberPage() {
         updatedAt: serverTimestamp(),
       });
 
-      setSuccess("Les informations du membre ont été mises à jour.");
+      setSuccess(t.updated);
 
       setMember((previous) => ({
         ...previous,
@@ -211,7 +320,7 @@ export default function EditCommitteeMemberPage() {
       }));
     } catch (err) {
       console.error("Erreur modification membre:", err);
-      setError(err.message || "Impossible de modifier ce membre.");
+      setError(err.message || t.updateError);
     } finally {
       setSaving(false);
     }
@@ -222,7 +331,7 @@ export default function EditCommitteeMemberPage() {
     if (!user || !member) return;
 
     const confirmed = window.confirm(
-      `Voulez-vous vraiment supprimer ${member.fullName} du comité scientifique ?`
+      t.confirmDelete(member.fullName)
     );
 
     if (!confirmed) return;
@@ -238,11 +347,11 @@ export default function EditCommitteeMemberPage() {
       const eventSnap = await getDoc(eventRef);
 
       if (!eventSnap.exists()) {
-        throw new Error("Événement introuvable.");
+        throw new Error(t.eventNotFound);
       }
 
       if (eventSnap.data().createdBy !== user.uid) {
-        throw new Error("Vous n'êtes pas autorisé à supprimer ce membre.");
+        throw new Error(t.notAllowedDelete);
       }
 
       const memberRef = doc(
@@ -255,12 +364,10 @@ export default function EditCommitteeMemberPage() {
 
       await deleteDoc(memberRef);
 
-      router.push(
-        `/organisateur/manifestations/${eventId}/comite`
-      );
+      router.push(`/evenements/${eventId}/comite`);
     } catch (err) {
       console.error("Erreur suppression membre:", err);
-      setError(err.message || "Impossible de supprimer ce membre.");
+      setError(err.message || t.deleteError);
       setDeleting(false);
     }
   };
@@ -269,9 +376,7 @@ export default function EditCommitteeMemberPage() {
     return (
       <main className="committee-page">
         <div className="committee-container">
-          <div className="committee-loading">
-            Chargement des informations du membre...
-          </div>
+          <div className="committee-loading">{t.loading}</div>
         </div>
       </main>
     );
@@ -280,16 +385,19 @@ export default function EditCommitteeMemberPage() {
   if (!member) {
     return (
       <main className="committee-page">
+        <Header variant="dashboard" onBack={() => router.back()} />
+        <Sidebar />
+
         <div className="committee-container">
           <div className="committee-alert committee-alert-error">
-            {error || "Membre introuvable ou accès non autorisé."}
+            {error || t.notFoundOrUnauthorized}
           </div>
 
           <Link
-            href={`/organisateur/manifestations/${eventId}/comite`}
+            href={`/evenements/${eventId}/comite`}
             className="committee-back-link"
           >
-            ← Retour au comité
+            {t.backCommittee}
           </Link>
         </div>
       </main>
@@ -298,35 +406,33 @@ export default function EditCommitteeMemberPage() {
 
   return (
     <main className="committee-page">
+      <Header variant="dashboard" onBack={() => router.back()} />
+      <Sidebar />
+
       <div className="committee-container">
 
         {/* Navigation */}
         <div className="committee-topbar">
           <Link
-            href={`/organisateur/manifestations/${eventId}/comite`}
+            href={`/evenements/${eventId}/comite`}
             className="committee-back-link"
           >
-            ← Retour au comité scientifique
+            {t.backCommitteeLong}
           </Link>
 
-          <span className="committee-page-label">
-            MODIFICATION D'UN MEMBRE
-          </span>
+          <span className="committee-page-label">{t.pageLabel}</span>
         </div>
 
         {/* Title */}
         <section className="committee-event-card">
           <div>
             <span className="committee-small-label">
-              GESTION DU COMITÉ SCIENTIFIQUE
+              {t.smallLabel}
             </span>
 
-            <h1>Modifier un membre</h1>
+            <h1>{t.title}</h1>
 
-            <p>
-              Modifiez les informations et les responsabilités de ce membre
-              au sein du comité scientifique.
-            </p>
+            <p>{t.intro}</p>
           </div>
 
           <div className="committee-event-icon">
@@ -338,17 +444,23 @@ export default function EditCommitteeMemberPage() {
         <section className="committee-panel committee-edit-panel">
           <div className="committee-section-heading">
             <div>
-              <span className="committee-small-label">INFORMATIONS</span>
+              <span className="committee-small-label">
+                {t.information}
+              </span>
               <h2>{member.fullName}</h2>
-              <p>Modifiez les champs nécessaires puis enregistrez.</p>
+              <p>{t.editHint}</p>
             </div>
 
             <span
               className={`committee-status ${
-                form.status === "active" ? "is-active" : "is-inactive"
+                form.status === "active"
+                  ? "is-active"
+                  : "is-inactive"
               }`}
             >
-              {form.status === "active" ? "Actif" : "Inactif"}
+              {form.status === "active"
+                ? t.statusActive
+                : t.statusInactive}
             </span>
           </div>
 
@@ -368,7 +480,7 @@ export default function EditCommitteeMemberPage() {
             <div className="committee-form-grid">
 
               <div className="committee-field">
-                <label htmlFor="fullName">Nom complet *</label>
+                <label htmlFor="fullName">{t.fullName}</label>
                 <input
                   id="fullName"
                   name="fullName"
@@ -380,7 +492,7 @@ export default function EditCommitteeMemberPage() {
               </div>
 
               <div className="committee-field">
-                <label htmlFor="email">Adresse email *</label>
+                <label htmlFor="email">{t.email}</label>
                 <input
                   id="email"
                   name="email"
@@ -392,7 +504,7 @@ export default function EditCommitteeMemberPage() {
               </div>
 
               <div className="committee-field">
-                <label htmlFor="affiliation">Université / Institution *</label>
+                <label htmlFor="affiliation">{t.affiliation}</label>
                 <input
                   id="affiliation"
                   name="affiliation"
@@ -404,7 +516,7 @@ export default function EditCommitteeMemberPage() {
               </div>
 
               <div className="committee-field">
-                <label htmlFor="speciality">Spécialité scientifique *</label>
+                <label htmlFor="speciality">{t.speciality}</label>
                 <input
                   id="speciality"
                   name="speciality"
@@ -416,30 +528,31 @@ export default function EditCommitteeMemberPage() {
               </div>
 
               <div className="committee-field">
-                <label htmlFor="role">Rôle dans le comité *</label>
+                <label htmlFor="role">{t.role}</label>
                 <select
                   id="role"
                   name="role"
                   value={form.role}
                   onChange={handleChange}
                 >
-                  <option value="evaluateur">Évaluateur</option>
-                  <option value="president">Président</option>
-                  <option value="rapporteur">Rapporteur</option>
-                  <option value="membre">Membre</option>
+                  {Object.entries(t.roleOptions).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
                 </select>
               </div>
 
               <div className="committee-field">
-                <label htmlFor="status">Statut *</label>
+                <label htmlFor="status">{t.status}</label>
                 <select
                   id="status"
                   name="status"
                   value={form.status}
                   onChange={handleChange}
                 >
-                  <option value="active">Actif</option>
-                  <option value="inactive">Inactif</option>
+                  <option value="active">{t.statusActive}</option>
+                  <option value="inactive">{t.statusInactive}</option>
                 </select>
               </div>
 
@@ -451,7 +564,7 @@ export default function EditCommitteeMemberPage() {
                 className="committee-primary-button"
                 disabled={saving || deleting}
               >
-                {saving ? "Enregistrement..." : "Enregistrer les modifications"}
+                {saving ? t.saving : t.save}
               </button>
 
               <button
@@ -460,7 +573,7 @@ export default function EditCommitteeMemberPage() {
                 onClick={handleDelete}
                 disabled={saving || deleting}
               >
-                {deleting ? "Suppression..." : "Supprimer ce membre"}
+                {deleting ? t.deleting : t.delete}
               </button>
             </div>
           </form>

@@ -40,8 +40,8 @@ const actions = [
 ];
 
 const colorStyles = {
-  blue: "bg-blue-50 text-[#2864A6]",
-  teal: "bg-teal-50 text-[#18A999]",
+  blue: "bg-blue-50 text-[#4F46E5]",
+  teal: "bg-teal-50 text-[#0D9488]",
   purple: "bg-purple-50 text-purple-700",
 };
 
@@ -51,12 +51,12 @@ export default function DoyenDashboard() {
       {/* Dashboard heading */}
       <div className="mb-7">
         <div className="flex items-center gap-3">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EAF2FC] text-[#2864A6]">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E9E7FD] text-[#4F46E5]">
             <GraduationCap size={30} strokeWidth={1.8} />
           </div>
 
           <div>
-            <h2 className="text-2xl font-extrabold text-[#142B4A]">
+            <h2 className="text-2xl font-extrabold text-[#1E1B4B]">
               Espace Doyen
             </h2>
 
@@ -83,7 +83,7 @@ export default function DoyenDashboard() {
                 <Icon size={27} strokeWidth={1.8} />
               </div>
 
-              <h3 className="text-lg font-bold text-[#142B4A]">
+              <h3 className="text-lg font-bold text-[#1E1B4B]">
                 {action.title}
               </h3>
 
@@ -93,7 +93,7 @@ export default function DoyenDashboard() {
 
               <Link
                 href={action.href}
-                className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-[#2864A6] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#1D4F88]"
+                className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-[#4F46E5] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#4338CA]"
               >
                 {action.button}
                 <ArrowRight size={17} className="ml-2" />

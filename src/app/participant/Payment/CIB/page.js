@@ -284,7 +284,7 @@ export default function CIBPaymentPage() {
               </p>
 
               <div className={styles.cardBottom}>
-                <span>ANNOVA</span>
+                <span>UBMA NOVA</span>
                 <span>CIB</span>
               </div>
             </div>

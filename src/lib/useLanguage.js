@@ -158,6 +158,13 @@ export default function useLanguage() {
 
   const t = translations[language] || translations.fr;
 
+  // Keep the document language in sync for accessibility, SEO and correct
+  // hyphenation. Runs in the browser only.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.documentElement.lang = language;
+  }, [language]);
+
   return {
     language,
     changeLanguage,

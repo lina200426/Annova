@@ -1,124 +1,348 @@
-
 "use client";
 
-import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { onAuthStateChanged } from "firebase/auth";
 
 import {
+  collection,
+  query,
+  where,
+  onSnapshot,
   doc,
-  getDoc,
   updateDoc,
   serverTimestamp,
 } from "firebase/firestore";
 
 import { auth, db } from "@/lib/firebase";
 import Header from "@/components/layout/Header";
+import Button from "@/components/ui/Button";
+import useLanguage from "@/lib/useLanguage";
 
-const initialCallForm = {
-  themes: "",
-  openingDate: "",
-  submissionDeadline: "",
-  notificationDate: "",
-  fileType: "PDF",
-  maxFileSizeMB: "10",
-  minPages: "1",
-  maxPages: "15",
-  instructions: "",
+const initialForm = {
+  type: "",
+  title: "",
+  startDate: "",
+  endDate: "",
+  location: "",
+  objectives: "",
+  estimatedBudget: "",
 };
 
-const inputClass =
-  "w-full rounded-xl border border-gray-200 bg-[#FAFBFD] px-4 py-3 text-sm text-[#142B4A] outline-none transition focus:border-[#2864A6] focus:bg-white focus:ring-4 focus:ring-blue-50";
+const copy = {
+  fr: {
+    loading: "Chargement des manifestations...",
+    loadError:
+      "Impossible de charger les manifestations. Vérifiez les règles Firestore.",
+    statuses: {
+      draft: "Brouillon",
+      pending_n2: "En attente N2",
+      validation1: "Validée N2",
+      refused: "Refusée",
+      revision: "Révision demandée",
+    },
+    filters: {
+      all: "Toutes",
+      draft: "Brouillons",
+      validation1: "Validées",
+      revision: "Révision demandée",
+      refused: "Refusées",
+    },
+    required: "Veuillez remplir tous les champs obligatoires.",
+    titleShort: "Le titre doit contenir au moins 5 caractères.",
+    dateOrder: "La date de fin doit être après la date de début.",
+    invalidBudget: "Veuillez saisir un budget valide.",
+    resubmitted:
+      "Modifications enregistrées. Votre manifestation a été renvoyée au Doyen (N2).",
+    saved: "Votre brouillon a été modifié avec succès.",
+    saveError:
+      "Impossible d'enregistrer les modifications. Vérifiez les règles Firestore.",
+    organizer: "ESPACE ORGANISATEUR",
+    pageTitle: "Mes manifestations",
+    pageText:
+      "Consultez vos manifestations, suivez leur statut et modifiez celles pour lesquelles une révision a été demandée.",
+    newEvent: "+ Nouvelle manifestation",
+    statTotal: "Toutes mes manifestations",
+    statPending: "En attente N2",
+    statValidated: "Validées N2",
+    statRevision: "Révision demandée",
+    listTitle: "Liste de mes manifestations",
+    shown: (count) => `${count} manifestation(s) affichée(s)`,
+    searchPlaceholder: "Rechercher une manifestation...",
+    thEvent: "Manifestation",
+    thDates: "Dates",
+    thLocation: "Lieu",
+    thStatus: "Statut",
+    thActions: "Actions",
+    untitled: "Sans titre",
+    typeMissing: "Type non renseigné",
+    start: "Début :",
+    end: "Fin :",
+    viewEdit: "Voir / Modifier",
+    revisionRequested: "Modification demandée",
+    readOnly: "Consultation uniquement",
+    validating: "En cours de validation",
+    empty: "Aucune manifestation trouvée",
+    emptyHint:
+      "Essayez un autre filtre ou créez une nouvelle manifestation.",
+    editEvent: "Modifier la manifestation",
+    eventDetails: "Détails de la manifestation",
+    status: "Statut :",
+    revisionByDean: "Révision demandée par le Doyen (N2)",
+    revisionText:
+      "Vous pouvez modifier les informations de votre manifestation puis renvoyer la demande pour une nouvelle validation.",
+    draftText:
+      "Vous pouvez continuer à compléter votre brouillon.",
+    eventType: "Type de manifestation",
+    chooseType: "Choisir un type",
+    types: {
+      national: "Conférence nationale",
+      international: "Conférence internationale",
+      studyDay: "Journée d'étude",
+      workshop: "Workshop",
+      seminar: "Séminaire",
+    },
+    eventTitle: "Titre de la manifestation",
+    startDate: "Date de début",
+    endDate: "Date de fin",
+    location: "Lieu",
+    budget: "Budget prévisionnel (DZD)",
+    objectives: "Objectifs scientifiques",
+    close: "Fermer",
+    saving: "Enregistrement...",
+    saveResend: "Enregistrer et renvoyer à N2",
+    saveDraft: "Enregistrer le brouillon",
+    footer: `© ${new Date().getFullYear()} UBMA NOVA — Espace Organisateur`,
+  },
+  en: {
+    loading: "Loading events...",
+    loadError:
+      "Unable to load events. Please check the Firestore rules.",
+    statuses: {
+      draft: "Draft",
+      pending_n2: "Pending N2",
+      validation1: "Approved N2",
+      refused: "Rejected",
+      revision: "Revision requested",
+    },
+    filters: {
+      all: "All",
+      draft: "Drafts",
+      validation1: "Approved",
+      revision: "Revision requested",
+      refused: "Rejected",
+    },
+    required: "Please fill in all required fields.",
+    titleShort: "The title must contain at least 5 characters.",
+    dateOrder: "The end date must be after the start date.",
+    invalidBudget: "Please enter a valid budget.",
+    resubmitted:
+      "Changes saved. Your event has been sent back to the Dean (N2).",
+    saved: "Your draft was updated successfully.",
+    saveError:
+      "Unable to save your changes. Please check the Firestore rules.",
+    organizer: "ORGANIZER AREA",
+    pageTitle: "My events",
+    pageText:
+      "Review your events, track their status and edit the ones for which a revision was requested.",
+    newEvent: "+ New event",
+    statTotal: "All my events",
+    statPending: "Pending N2",
+    statValidated: "Approved N2",
+    statRevision: "Revision requested",
+    listTitle: "List of my events",
+    shown: (count) => `${count} event(s) displayed`,
+    searchPlaceholder: "Search for an event...",
+    thEvent: "Event",
+    thDates: "Dates",
+    thLocation: "Location",
+    thStatus: "Status",
+    thActions: "Actions",
+    untitled: "Untitled",
+    typeMissing: "Type not provided",
+    start: "Start:",
+    end: "End:",
+    viewEdit: "View / Edit",
+    revisionRequested: "Changes requested",
+    readOnly: "Read only",
+    validating: "Under review",
+    empty: "No event found",
+    emptyHint: "Try another filter or create a new event.",
+    editEvent: "Edit event",
+    eventDetails: "Event details",
+    status: "Status:",
+    revisionByDean: "Revision requested by the Dean (N2)",
+    revisionText:
+      "You can edit your event information and resubmit the request for a new validation.",
+    draftText: "You can continue completing your draft.",
+    eventType: "Event type",
+    chooseType: "Choose a type",
+    types: {
+      national: "National conference",
+      international: "International conference",
+      studyDay: "Study day",
+      workshop: "Workshop",
+      seminar: "Seminar",
+    },
+    eventTitle: "Event title",
+    startDate: "Start date",
+    endDate: "End date",
+    location: "Location",
+    budget: "Estimated budget (DZD)",
+    objectives: "Scientific objectives",
+    close: "Close",
+    saving: "Saving...",
+    saveResend: "Save and resend to N2",
+    saveDraft: "Save draft",
+    footer: `© ${new Date().getFullYear()} UBMA NOVA — Organizer area`,
+  },
+};
 
-const labelClass =
-  "mb-2 block text-sm font-semibold text-[#142B4A]";
+const statusStyles = {
+  draft: "bg-gray-100 text-gray-600",
+  pending_n2: "bg-amber-50 text-amber-700",
+  validation1: "bg-emerald-50 text-emerald-700",
+  refused: "bg-red-50 text-red-700",
+  revision: "bg-purple-50 text-purple-700",
+};
 
-export default function ManifestationDetails() {
-  const params = useParams();
+export default function MesManifestations() {
   const router = useRouter();
-  const eventId = params.eventId;
+  const { language } = useLanguage();
+  const t = copy[language === "en" ? "en" : "fr"];
 
-  const [event, setEvent] = useState(null);
   const [user, setUser] = useState(null);
-  const [form, setForm] = useState(initialCallForm);
-
+  const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
 
-  // Charger l'utilisateur et la manifestation
+  const [search, setSearch] = useState("");
+  const [activeFilter, setActiveFilter] = useState("all");
+
+  const [selectedEvent, setSelectedEvent] = useState(null);
+  const [form, setForm] = useState(initialForm);
+  const [saving, setSaving] = useState(false);
+
+  // MODE TEST : accès temporaire sans authentification obligatoire
   useEffect(() => {
-    let cancelled = false;
+    let unsubscribeEvents = null;
 
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      if (cancelled) return;
-
+    const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
+      setLoading(true);
+      setMessage("");
 
-      try {
-        const eventRef = doc(db, "events", eventId);
-        const eventSnap = await getDoc(eventRef);
-
-        if (!eventSnap.exists()) {
-          setError("Cette manifestation n'existe pas.");
-          setLoading(false);
-          return;
-        }
-
-        const eventData = {
-          id: eventSnap.id,
-          ...eventSnap.data(),
-        };
-
-        // Vérification de l'organisateur connecté.
-        // En mode test, l'accès sans authentification reste possible.
-        if (
-          currentUser &&
-          eventData.createdBy &&
-          eventData.createdBy !== currentUser.uid
-        ) {
-          setError("Vous n'avez pas accès à cette manifestation.");
-          setLoading(false);
-          return;
-        }
-
-        if (cancelled) return;
-
-        setEvent(eventData);
-
-        // Charger les données CO-01 déjà enregistrées
-        if (eventData.callForPapers) {
-          setForm({
-            ...initialCallForm,
-            ...eventData.callForPapers,
-            maxFileSizeMB: String(
-              eventData.callForPapers.maxFileSizeMB ?? "10"
-            ),
-            minPages: String(
-              eventData.callForPapers.minPages ?? "1"
-            ),
-            maxPages: String(
-              eventData.callForPapers.maxPages ?? "15"
-            ),
-          });
-        }
-
-        setLoading(false);
-      } catch (err) {
-        console.error("Erreur de chargement :", err);
-        setError("Impossible de charger la manifestation.");
-        setLoading(false);
+      if (unsubscribeEvents) {
+        unsubscribeEvents();
+        unsubscribeEvents = null;
       }
+
+      // Si utilisateur connecté : afficher ses manifestations.
+      // Sinon : afficher toutes les manifestations pour le test.
+      const eventsQuery = currentUser
+        ? query(
+            collection(db, "events"),
+            where("createdBy", "==", currentUser.uid)
+          )
+        : collection(db, "events");
+
+      unsubscribeEvents = onSnapshot(
+        eventsQuery,
+        (snapshot) => {
+          const eventsList = snapshot.docs.map((item) => ({
+            id: item.id,
+            ...item.data(),
+          }));
+
+          eventsList.sort((a, b) => {
+            const dateA = a.createdAt?.seconds || 0;
+            const dateB = b.createdAt?.seconds || 0;
+            return dateB - dateA;
+          });
+
+          setEvents(eventsList);
+          setLoading(false);
+        },
+        (error) => {
+          console.error("Erreur de chargement :", error);
+
+          setMessage(t.loadError);
+
+          setLoading(false);
+        }
+      );
     });
 
     return () => {
-      cancelled = true;
-      unsubscribe();
-    };
-  }, [eventId]);
+      unsubscribeAuth();
 
-  // Modifier les champs du formulaire
+      if (unsubscribeEvents) {
+        unsubscribeEvents();
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Statistiques
+  const statistics = useMemo(
+    () => ({
+      total: events.length,
+      drafts: events.filter((e) => e.status === "draft").length,
+      pending: events.filter((e) => e.status === "pending_n2").length,
+      validated: events.filter((e) => e.status === "validation1").length,
+      revision: events.filter((e) => e.status === "revision").length,
+      refused: events.filter((e) => e.status === "refused").length,
+    }),
+    [events]
+  );
+
+  // Recherche et filtres
+  const filteredEvents = useMemo(() => {
+    return events.filter((event) => {
+      const matchesStatus =
+        activeFilter === "all" || event.status === activeFilter;
+
+      const searchText = search.toLowerCase().trim();
+
+      const matchesSearch =
+        !searchText ||
+        (event.title || "").toLowerCase().includes(searchText) ||
+        (event.type || "").toLowerCase().includes(searchText) ||
+        (event.location || "").toLowerCase().includes(searchText);
+
+      return matchesStatus && matchesSearch;
+    });
+  }, [events, activeFilter, search]);
+
+  const filterOptions = [
+    { label: t.filters.all, value: "all" },
+    { label: t.filters.draft, value: "draft" },
+    { label: t.filters.validation1, value: "validation1" },
+    { label: t.filters.revision, value: "revision" },
+    { label: t.filters.refused, value: "refused" },
+  ];
+
+  // Ouvrir le formulaire
+  const handleEdit = (event) => {
+    setSelectedEvent(event);
+
+    setForm({
+      type: event.type || "",
+      title: event.title || "",
+      startDate: event.startDate || "",
+      endDate: event.endDate || "",
+      location: event.location || "",
+      objectives: event.objectives || "",
+      estimatedBudget:
+        event.estimatedBudget != null
+          ? String(event.estimatedBudget)
+          : "",
+    });
+
+    setMessage("");
+  };
+
+  // Modifier les champs
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -126,67 +350,47 @@ export default function ManifestationDetails() {
       ...previous,
       [name]: value,
     }));
-
-    setMessage("");
   };
 
-  // Vérifier les informations CO-01
-  const validateForm = () => {
-    if (!form.themes.trim()) {
-      return "Veuillez saisir au moins un thème scientifique.";
-    }
-
-    if (!form.openingDate) {
-      return "Veuillez préciser la date d'ouverture.";
-    }
-
-    if (!form.submissionDeadline) {
-      return "Veuillez préciser la date limite de soumission.";
-    }
-
-    if (form.submissionDeadline < form.openingDate) {
-      return "La date limite doit être après la date d'ouverture.";
-    }
-
-    if (
-      form.notificationDate &&
-      form.notificationDate < form.submissionDeadline
-    ) {
-      return "La date de notification doit être après la date limite.";
-    }
-
-    if (
-      !Number.isFinite(Number(form.maxFileSizeMB)) ||
-      Number(form.maxFileSizeMB) <= 0
-    ) {
-      return "Veuillez saisir une taille de fichier valide.";
-    }
-
-    if (
-      !Number.isInteger(Number(form.minPages)) ||
-      !Number.isInteger(Number(form.maxPages)) ||
-      Number(form.minPages) < 1 ||
-      Number(form.maxPages) < Number(form.minPages)
-    ) {
-      return "Veuillez vérifier le nombre de pages.";
-    }
-
-    return "";
-  };
-
-  // Enregistrer le formulaire CO-01 dans Firestore
+  // Enregistrer les modifications
   const handleSave = async (e) => {
     e.preventDefault();
 
-    const validationMessage = validateForm();
+    // Pas de vérification obligatoire de user en mode test.
+    if (!selectedEvent || saving) return;
 
-    if (validationMessage) {
-      setMessage(validationMessage);
+    if (
+      !form.type ||
+      !form.title.trim() ||
+      !form.startDate ||
+      !form.endDate ||
+      !form.location.trim() ||
+      !form.objectives.trim()
+    ) {
+      setMessage(t.required);
       return;
     }
 
-    if (!user) {
-      setMessage("Connectez-vous pour enregistrer l'annonce.");
+    if (form.title.trim().length < 5) {
+      setMessage(t.titleShort);
+      return;
+    }
+
+    if (form.endDate < form.startDate) {
+      setMessage(t.dateOrder);
+      return;
+    }
+
+    const budget =
+      form.estimatedBudget.trim() === ""
+        ? null
+        : Number(form.estimatedBudget);
+
+    if (
+      budget !== null &&
+      (!Number.isFinite(budget) || budget < 0)
+    ) {
+      setMessage(t.invalidBudget);
       return;
     }
 
@@ -194,434 +398,459 @@ export default function ManifestationDetails() {
       setSaving(true);
       setMessage("");
 
-      const eventRef = doc(db, "events", eventId);
+      // Une révision renvoyée à N2 après modification.
+      const isRevision = selectedEvent.status === "revision";
 
-      await updateDoc(eventRef, {
-        callForPapers: {
-          ...form,
-          themes: form.themes.trim(),
-          maxFileSizeMB: Number(form.maxFileSizeMB),
-          minPages: Number(form.minPages),
-          maxPages: Number(form.maxPages),
-          status: "draft",
-          updatedAt: serverTimestamp(),
-        },
+      const newStatus = isRevision
+        ? "pending_n2"
+        : selectedEvent.status;
+
+      await updateDoc(doc(db, "events", selectedEvent.id), {
+        type: form.type,
+        title: form.title.trim(),
+        startDate: form.startDate,
+        endDate: form.endDate,
+        location: form.location.trim(),
+        objectives: form.objectives.trim(),
+        estimatedBudget: budget,
+        status: newStatus,
         updatedAt: serverTimestamp(),
+
+        ...(isRevision
+          ? { resubmittedAt: serverTimestamp() }
+          : {}),
       });
 
-      setEvent((previous) => ({
-        ...previous,
-        callForPapers: {
-          ...form,
-          status: "draft",
-        },
-      }));
+      setSelectedEvent(null);
+      setForm(initialForm);
 
-      setMessage("L'annonce a été enregistrée avec succès.");
-    } catch (err) {
-      console.error("Erreur d'enregistrement :", err);
-      setMessage(
-        "Impossible d'enregistrer. Vérifiez les règles Firestore."
-      );
+      setMessage(isRevision ? t.resubmitted : t.saved);
+    } catch (error) {
+      console.error("Erreur de modification :", error);
+
+      setMessage(t.saveError);
     } finally {
       setSaving(false);
     }
   };
 
-  // Bouton Register : destination réservée à la page d'inscription
-  const handleRegister = () => {
-    router.push(`/manifestations/${eventId}/register`);
-  };
-
+  // Chargement
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F5F7FA]">
-        <p className="font-semibold text-[#142B4A]">
-          Chargement de la manifestation...
-        </p>
-      </main>
-    );
-  }
-
-  if (error || !event) {
-    return (
-      <main className="min-h-screen bg-[#F5F7FA]">
-        <Header onBack={() => router.back()} />
-
-        <div className="mx-auto max-w-3xl px-5 py-16">
-          <div className="rounded-2xl border border-red-100 bg-white p-8">
-            <p className="font-semibold text-red-600">
-              {error || "Manifestation introuvable."}
-            </p>
-
-            <button
-              onClick={() => router.back()}
-              className="mt-5 rounded-xl bg-[#2864A6] px-5 py-3 text-sm font-semibold text-white"
-            >
-              Retour
-            </button>
-          </div>
-        </div>
+      <main className="flex min-h-screen items-center justify-center bg-[#F7F6FC]">
+        <p className="font-semibold text-[#1E1B4B]">{t.loading}</p>
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-[#F5F7FA]">
-      <Header onBack={() => router.back()} />
+    <main className="min-h-screen bg-[#F7F6FC]">
+      <Header variant="dashboard" onBack={() => router.back()} />
 
-      <div className="mx-auto w-full max-w-[1200px] px-5 py-10 sm:px-8 lg:px-12">
+      <div className="mx-auto w-full max-w-[1400px] px-5 py-10 sm:px-8 lg:px-12">
 
-        {/* En-tête de la manifestation */}
+        {/* En-tête */}
         <div className="mb-9">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-[#EAF1FA] px-4 py-2 text-xs font-bold text-[#2864A6]">
-            <span className="h-2 w-2 rounded-full bg-[#18A999]" />
-            ESPACE ORGANISATEUR
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-[#EAF1FA] px-4 py-2 text-xs font-bold text-[#4F46E5]">
+            <span className="h-2 w-2 rounded-full bg-[#0D9488]" />
+            {t.organizer}
           </div>
 
-          <h1 className="text-3xl font-extrabold text-[#142B4A] sm:text-4xl">
-            {event.title || "Détails de la manifestation"}
+          <h1 className="text-3xl font-extrabold text-[#1E1B4B] sm:text-4xl">
+            {t.pageTitle}
           </h1>
 
-          <p className="mt-3 text-sm leading-7 text-gray-500">
-            Consultez les informations de votre manifestation et préparez
-            l'annonce de l'appel à communications.
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-gray-500">
+            {t.pageText}
           </p>
+
+          <div className="mt-6">
+            <Button onClick={() => router.push("/organisateur/creation")}>
+              {t.newEvent}
+            </Button>
+          </div>
         </div>
 
-        {/* Informations générales */}
-        <section className="mb-8 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
-          <h2 className="mb-6 text-xl font-bold text-[#142B4A]">
-            Informations générales
-          </h2>
+        {/* Statistiques */}
+        <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard title={t.statTotal} value={statistics.total} />
+          <StatCard title={t.statPending} value={statistics.pending} />
+          <StatCard title={t.statValidated} value={statistics.validated} />
+          <StatCard title={t.statRevision} value={statistics.revision} />
+        </div>
 
-          <div className="grid gap-6 sm:grid-cols-2">
-            <InfoItem label="Type" value={event.type} />
-            <InfoItem label="Organisateur" value={event.organizer} />
-            <InfoItem label="Date de début" value={event.startDate} />
-            <InfoItem label="Date de fin" value={event.endDate} />
-            <InfoItem label="Lieu" value={event.location} />
-            <InfoItem
-              label="Budget prévisionnel"
-              value={
-                event.estimatedBudget != null
-                  ? `${event.estimatedBudget} DZD`
-                  : "Non renseigné"
-              }
-            />
+        {/* Message */}
+        {message && (
+          <div className="mb-6 rounded-xl border border-blue-100 bg-white px-5 py-4 text-sm text-[#4F46E5]">
+            {message}
           </div>
+        )}
 
-          <div className="mt-6 border-t border-gray-100 pt-6">
-            <p className="mb-2 text-sm font-semibold text-[#142B4A]">
-              Objectifs scientifiques
-            </p>
-            <p className="whitespace-pre-line text-sm leading-7 text-gray-500">
-              {event.objectives || "Non renseignés"}
-            </p>
-          </div>
-        </section>
-
-        {/* CO-01 */}
-        <form onSubmit={handleSave} className="flex flex-col gap-8">
-
-          <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
-
-            <div className="mb-8 flex items-start gap-4 border-b border-gray-100 pb-6">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 font-bold text-[#2864A6]">
-                01
-              </div>
-
+        {/* Liste */}
+        <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+          <div className="border-b border-gray-100 p-6 sm:p-8">
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
               <div>
-                <h2 className="text-xl font-bold text-[#142B4A]">
-                  CO-01 — Appel à communications
+                <h2 className="text-xl font-bold text-[#1E1B4B]">
+                  {t.listTitle}
                 </h2>
 
-                <p className="mt-2 text-sm leading-6 text-gray-500">
-                  Préparez l'annonce destinée aux chercheurs et aux participants.
+                <p className="mt-2 text-sm text-gray-500">
+                  {t.shown(filteredEvents.length)}
                 </p>
               </div>
+
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t.searchPlaceholder}
+                className="w-full rounded-xl border border-gray-200 bg-[#FAFBFD] px-5 py-3.5 text-sm outline-none transition focus:border-[#4F46E5] focus:ring-4 focus:ring-blue-50 lg:max-w-sm"
+              />
             </div>
 
-            <div className="space-y-7">
+            {/* Filtres */}
+            <div className="mt-7 flex flex-wrap gap-2">
+              {filterOptions.map((filter) => (
+                <button
+                  key={filter.value}
+                  type="button"
+                  onClick={() => setActiveFilter(filter.value)}
+                  className={`rounded-xl px-4 py-3 text-xs font-bold transition ${
+                    activeFilter === filter.value
+                      ? "bg-[#4F46E5] text-white"
+                      : "bg-[#F7F6FC] text-gray-500 hover:bg-blue-50 hover:text-[#4F46E5]"
+                  }`}
+                >
+                  {filter.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-              {/* Thèmes */}
-              <div>
-                <label className={labelClass}>
-                  Thèmes scientifiques *
-                </label>
+          {/* Tableau */}
+          <div className="w-full overflow-x-auto">
+            <table className="w-full min-w-[900px] text-left">
+              <thead className="bg-[#F8FAFC]">
+                <tr>
+                  <th className="px-6 py-5 text-xs font-bold uppercase text-gray-400">
+                    {t.thEvent}
+                  </th>
+                  <th className="px-6 py-5 text-xs font-bold uppercase text-gray-400">
+                    {t.thDates}
+                  </th>
+                  <th className="px-6 py-5 text-xs font-bold uppercase text-gray-400">
+                    {t.thLocation}
+                  </th>
+                  <th className="px-6 py-5 text-xs font-bold uppercase text-gray-400">
+                    {t.thStatus}
+                  </th>
+                  <th className="px-6 py-5 text-xs font-bold uppercase text-gray-400">
+                    {t.thActions}
+                  </th>
+                </tr>
+              </thead>
 
-                <textarea
-                  name="themes"
-                  rows={5}
-                  value={form.themes}
-                  onChange={handleChange}
-                  placeholder={
-                    "Exemple :\nIntelligence artificielle\nCybersécurité\nRéseaux informatiques"
-                  }
-                  className={`${inputClass} resize-y leading-7`}
-                />
+              <tbody className="divide-y divide-gray-100">
+                {filteredEvents.map((event) => (
+                  <tr
+                    key={event.id}
+                    className="transition hover:bg-[#FAFBFD]"
+                  >
+                    <td className="px-6 py-6">
+                      <p className="max-w-[250px] break-words text-sm font-bold text-[#1E1B4B]">
+                        {event.title || t.untitled}
+                      </p>
 
-                <p className="mt-2 text-xs text-gray-400">
-                  Saisissez un thème par ligne.
-                </p>
-              </div>
+                      <p className="mt-2 text-xs text-gray-400">
+                        {event.type || t.typeMissing}
+                      </p>
+                    </td>
 
-              {/* Dates clés */}
-              <div>
-                <h3 className="mb-5 text-base font-bold text-[#142B4A]">
-                  Dates clés
-                </h3>
+                    <td className="px-6 py-6 text-sm leading-7 text-gray-500">
+                      <p>
+                        {t.start} {event.startDate || "—"}
+                      </p>
+                      <p>
+                        {t.end} {event.endDate || "—"}
+                      </p>
+                    </td>
 
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    <td className="px-6 py-6 text-sm text-gray-500">
+                      {event.location || "—"}
+                    </td>
 
-                  <div>
-                    <label className={labelClass}>
-                      Ouverture des soumissions *
-                    </label>
-                    <input
-                      type="date"
-                      name="openingDate"
-                      value={form.openingDate}
-                      onChange={handleChange}
-                      className={inputClass}
-                    />
-                  </div>
+                    <td className="px-6 py-6">
+                      <span
+                        className={`inline-flex whitespace-nowrap rounded-full px-3 py-2 text-xs font-bold ${
+                          statusStyles[event.status] ||
+                          "bg-gray-100 text-gray-600"
+                        }`}
+                      >
+                        {t.statuses[event.status] || event.status}
+                      </span>
+                    </td>
 
-                  <div>
-                    <label className={labelClass}>
-                      Date limite de soumission *
-                    </label>
-                    <input
-                      type="date"
-                      name="submissionDeadline"
-                      min={form.openingDate || undefined}
-                      value={form.submissionDeadline}
-                      onChange={handleChange}
-                      className={inputClass}
-                    />
-                  </div>
+                    <td className="px-6 py-6">
+                      <div className="flex flex-col items-start gap-3">
+                        <button
+                          type="button"
+                          onClick={() => handleEdit(event)}
+                          className="text-sm font-bold text-[#4F46E5] hover:underline"
+                        >
+                          {t.viewEdit}
+                        </button>
 
-                  <div>
-                    <label className={labelClass}>
-                      Notification des résultats
-                    </label>
-                    <input
-                      type="date"
-                      name="notificationDate"
-                      min={form.submissionDeadline || undefined}
-                      value={form.notificationDate}
-                      onChange={handleChange}
-                      className={inputClass}
-                    />
-                  </div>
+                        {event.status === "revision" && (
+                          <span className="text-xs font-semibold text-purple-600">
+                            {t.revisionRequested}
+                          </span>
+                        )}
 
+                        {(event.status === "validation1" ||
+                          event.status === "refused") && (
+                          <span className="text-xs text-gray-400">
+                            {t.readOnly}
+                          </span>
+                        )}
+
+                        {event.status === "pending_n2" && (
+                          <span className="text-xs text-amber-600">
+                            {t.validating}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+
+                {filteredEvents.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-6 py-16 text-center">
+                      <p className="font-bold text-[#1E1B4B]">{t.empty}</p>
+
+                      <p className="mt-2 text-sm text-gray-400">
+                        {t.emptyHint}
+                      </p>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* Fenêtre de détails et modification */}
+        {selectedEvent && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#1E1B4B]/50 p-4">
+
+            <div className="my-8 w-full max-w-3xl rounded-2xl bg-white p-6 shadow-xl sm:p-9">
+
+              <div className="mb-7 flex items-start justify-between border-b border-gray-100 pb-6">
+                <div>
+                  <p className="text-xs font-bold text-[#4F46E5]">
+                    {t.organizer}
+                  </p>
+
+                  <h2 className="mt-2 text-2xl font-extrabold text-[#1E1B4B]">
+                    {["revision", "draft"].includes(selectedEvent.status)
+                      ? t.editEvent
+                      : t.eventDetails}
+                  </h2>
+
+                  <p className="mt-2 text-sm text-gray-500">
+                    {t.status} {t.statuses[selectedEvent.status]}
+                  </p>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedEvent(null)}
+                  className="rounded-xl px-3 py-2 text-2xl text-gray-400 hover:bg-gray-100"
+                >
+                  ×
+                </button>
               </div>
 
-              {/* Format de soumission */}
-              <div>
-                <h3 className="mb-5 text-base font-bold text-[#142B4A]">
-                  Format de soumission
-                </h3>
+              {selectedEvent.status === "revision" && (
+                <div className="mb-6 rounded-xl border border-purple-100 bg-purple-50 p-4">
+                  <p className="text-sm font-bold text-purple-700">
+                    {t.revisionByDean}
+                  </p>
+
+                  <p className="mt-1 text-xs leading-6 text-purple-600">
+                    {t.revisionText}
+                  </p>
+                </div>
+              )}
+
+              {selectedEvent.status === "draft" && (
+                <div className="mb-6 rounded-xl bg-gray-50 p-4 text-sm text-gray-600">
+                  {t.draftText}
+                </div>
+              )}
+
+              <form onSubmit={handleSave} className="space-y-5">
+
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-[#1E1B4B]">
+                    {t.eventType}
+                  </label>
+
+                  <select
+                    name="type"
+                    value={form.type}
+                    onChange={handleChange}
+                    disabled={!["revision", "draft"].includes(selectedEvent.status)}
+                    className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none focus:border-[#4F46E5] disabled:bg-gray-100"
+                  >
+                    <option value="">{t.chooseType}</option>
+                    <option value="Conférence nationale">
+                      {t.types.national}
+                    </option>
+                    <option value="Conférence internationale">
+                      {t.types.international}
+                    </option>
+                    <option value="Journée d'étude">
+                      {t.types.studyDay}
+                    </option>
+                    <option value="Workshop">{t.types.workshop}</option>
+                    <option value="Séminaire">{t.types.seminar}</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-[#1E1B4B]">
+                    {t.eventTitle}
+                  </label>
+
+                  <input
+                    name="title"
+                    value={form.title}
+                    onChange={handleChange}
+                    disabled={!["revision", "draft"].includes(selectedEvent.status)}
+                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#4F46E5] disabled:bg-gray-100"
+                  />
+                </div>
 
                 <div className="grid gap-5 sm:grid-cols-2">
-
                   <div>
-                    <label className={labelClass}>
-                      Format du fichier
-                    </label>
-
-                    <select
-                      name="fileType"
-                      value={form.fileType}
-                      onChange={handleChange}
-                      className={inputClass}
-                    >
-                      <option value="PDF">PDF</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className={labelClass}>
-                      Taille maximale (MB)
+                    <label className="mb-2 block text-sm font-semibold text-[#1E1B4B]">
+                      {t.startDate}
                     </label>
 
                     <input
-                      type="number"
-                      min="1"
-                      name="maxFileSizeMB"
-                      value={form.maxFileSizeMB}
+                      type="date"
+                      name="startDate"
+                      value={form.startDate}
                       onChange={handleChange}
-                      className={inputClass}
+                      disabled={!["revision", "draft"].includes(selectedEvent.status)}
+                      className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#4F46E5] disabled:bg-gray-100"
                     />
                   </div>
 
                   <div>
-                    <label className={labelClass}>
-                      Nombre minimum de pages
+                    <label className="mb-2 block text-sm font-semibold text-[#1E1B4B]">
+                      {t.endDate}
                     </label>
 
                     <input
-                      type="number"
-                      min="1"
-                      name="minPages"
-                      value={form.minPages}
+                      type="date"
+                      name="endDate"
+                      value={form.endDate}
                       onChange={handleChange}
-                      className={inputClass}
+                      disabled={!["revision", "draft"].includes(selectedEvent.status)}
+                      className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#4F46E5] disabled:bg-gray-100"
                     />
                   </div>
-
-                  <div>
-                    <label className={labelClass}>
-                      Nombre maximum de pages
-                    </label>
-
-                    <input
-                      type="number"
-                      min="1"
-                      name="maxPages"
-                      value={form.maxPages}
-                      onChange={handleChange}
-                      className={inputClass}
-                    />
-                  </div>
-
                 </div>
-              </div>
 
-              {/* Instructions */}
-              <div>
-                <label className={labelClass}>
-                  Instructions aux auteurs
-                </label>
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-[#1E1B4B]">
+                    {t.location}
+                  </label>
 
-                <textarea
-                  name="instructions"
-                  rows={5}
-                  value={form.instructions}
-                  onChange={handleChange}
-                  placeholder="Précisez les consignes de rédaction et de soumission..."
-                  className={`${inputClass} resize-y leading-7`}
-                />
-              </div>
+                  <input
+                    name="location"
+                    value={form.location}
+                    onChange={handleChange}
+                    disabled={!["revision", "draft"].includes(selectedEvent.status)}
+                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#4F46E5] disabled:bg-gray-100"
+                  />
+                </div>
 
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-[#1E1B4B]">
+                    {t.budget}
+                  </label>
+
+                  <input
+                    type="number"
+                    min="0"
+                    name="estimatedBudget"
+                    value={form.estimatedBudget}
+                    onChange={handleChange}
+                    disabled={!["revision", "draft"].includes(selectedEvent.status)}
+                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#4F46E5] disabled:bg-gray-100"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-[#1E1B4B]">
+                    {t.objectives}
+                  </label>
+
+                  <textarea
+                    name="objectives"
+                    rows={5}
+                    value={form.objectives}
+                    onChange={handleChange}
+                    disabled={!["revision", "draft"].includes(selectedEvent.status)}
+                    className="w-full resize-y rounded-xl border border-gray-200 px-4 py-3 text-sm leading-6 outline-none focus:border-[#4F46E5] disabled:bg-gray-100"
+                  />
+                </div>
+
+                <div className="flex flex-wrap justify-end gap-3 border-t border-gray-100 pt-6">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setSelectedEvent(null)}
+                  >
+                    {t.close}
+                  </Button>
+
+                  {["revision", "draft"].includes(selectedEvent.status) && (
+                    <Button type="submit" disabled={saving}>
+                      {saving
+                        ? t.saving
+                        : selectedEvent.status === "revision"
+                          ? t.saveResend
+                          : t.saveDraft}
+                    </Button>
+                  )}
+                </div>
+              </form>
             </div>
-          </section>
-
-          {/* Actions CO-01 */}
-          <section className="rounded-2xl border border-[#DCE8F5] bg-[#F0F5FB] p-6 sm:p-8">
-
-            <div>
-              <h3 className="font-bold text-[#142B4A]">
-                Enregistrement de l'annonce
-              </h3>
-
-              <p className="mt-2 text-sm leading-6 text-gray-500">
-                Enregistrez les informations de l'appel à communications.
-                Elles seront conservées dans la base de données.
-              </p>
-            </div>
-
-            {message && (
-              <div className="mt-5 rounded-xl border border-blue-100 bg-white px-5 py-3 text-sm text-[#2864A6]">
-                {message}
-              </div>
-            )}
-
-            <div className="mt-6 flex flex-wrap gap-3">
-              <button
-                type="submit"
-                disabled={saving}
-                className="rounded-xl bg-[#2864A6] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-[#1e4f86] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {saving ? "Enregistrement..." : "Enregistrer l'annonce"}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => router.back()}
-                className="rounded-xl border border-gray-200 bg-white px-6 py-3.5 text-sm font-bold text-[#142B4A] transition hover:bg-gray-50"
-              >
-                Retour
-              </button>
-            </div>
-          </section>
-        </form>
-
-        {/* CO-02 à CO-04 */}
-        <section className="mt-8 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
-          <h2 className="mb-5 text-xl font-bold text-[#142B4A]">
-            Autres étapes
-          </h2>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <ModuleCard
-              number="CO-02"
-              title="Soumission des articles"
-              description="Gestion des articles soumis par les auteurs."
-            />
-            <ModuleCard
-              number="CO-03"
-              title="Évaluation"
-              description="Suivi de l'évaluation des communications."
-            />
-            <ModuleCard
-              number="CO-04"
-              title="Décision"
-              description="Suivi des décisions et notifications."
-            />
           </div>
-        </section>
-
-        {/* Register */}
-        <section className="mt-8 flex flex-col items-start justify-between gap-5 rounded-2xl bg-[#142B4A] p-7 sm:flex-row sm:items-center sm:p-9">
-          <div>
-            <h2 className="text-xl font-bold text-white">
-              Inscription à la manifestation
-            </h2>
-
-            <p className="mt-2 max-w-xl text-sm leading-6 text-blue-100">
-              Accédez à la page d'inscription des personnes souhaitant
-              participer et assister à cet événement.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleRegister}
-            className="shrink-0 rounded-xl bg-white px-8 py-3.5 text-sm font-bold text-[#2864A6] transition hover:bg-blue-50"
-          >
-           Dashboard
-          </button>
-        </section>
+        )}
 
         <footer className="py-10 text-center text-xs text-gray-400">
-          © {new Date().getFullYear()} ANNOVA
+          {t.footer}
         </footer>
       </div>
     </main>
   );
 }
 
-function InfoItem({ label, value }) {
+// Carte statistique
+function StatCard({ title, value }) {
   return (
-    <div>
-      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
-        {label}
-      </p>
-      <p className="break-words text-sm font-semibold text-[#142B4A]">
-        {value || "Non renseigné"}
-      </p>
-    </div>
-  );
-}
+    <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+      <p className="text-sm font-medium text-gray-500">{title}</p>
 
-function ModuleCard({ number, title, description }) {
-  return (
-    <div className="rounded-xl border border-gray-100 bg-[#FAFBFD] p-5">
-      <p className="text-xs font-bold text-[#2864A6]">{number}</p>
-      <h3 className="mt-3 text-sm font-bold text-[#142B4A]">{title}</h3>
-      <p className="mt-2 text-xs leading-6 text-gray-500">{description}</p>
+      <p className="mt-3 text-3xl font-extrabold text-[#1E1B4B]">
+        {value}
+      </p>
     </div>
   );
 }
