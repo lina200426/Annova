@@ -203,10 +203,14 @@ export default function AuthPage() {
         {/* PARTIE GAUCHE */}
         <section className="auth-intro">
 
-          <Link href="/" className="auth-brand">
-            <span className="auth-brand-icon">A</span>
-            <span>UBMA NOVA</span>
-          </Link>
+        <Link href="/" className="auth-brand">
+  <img
+    src="/images/university-logo.png"
+    alt="Logo de l'Université Badji Mokhtar"
+    className="auth-brand-logo"
+  />
+  <span>UBMA NOVA</span>
+</Link>
 
           <span className="auth-kicker">
             ESPACE UNIVERSITAIRE
@@ -370,6 +374,8 @@ export default function AuthPage() {
 
                               <option value="A3">
                                 A3 — Personnel ATS
+                              </option><option value="N1">
+                                N1 — Chef Département
                               </option>
 
                               <option value="N2">

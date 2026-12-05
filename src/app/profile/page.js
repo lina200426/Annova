@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-
+import ChefDepartementDashboard from "@/components/dashboards/ChefDepartementDashboard";
 import {
   UserRound,
   Building2,
@@ -24,7 +24,7 @@ import {
   ArrowRight,
   Clock,
 } from "lucide-react";
-
+import DirecteurLaboratoireDashboard from "@/components/dashboards/DirecteurLaboratoireDashboard";
 import RectoratDashboard from "@/components/dashboards/RectoratDashboard";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
@@ -42,6 +42,7 @@ const profileLabels = {
   A1: "Participant universitaire",
   A2: "Enseignant / Organisateur",
   A3: "Personnel ATS",
+  N1: "Chef de département",
   N2: "Doyen",
   N3: "Rectorat",
   N4: "Directeur de laboratoire",
@@ -205,11 +206,12 @@ const dashboardConfig = {
 
 // Dashboards spécialisés
 const specializedDashboards = {
-  N2: DoyenDashboard,
-  A2: OrganizerDashboard,
-  N4: OrganizerDashboard,
-  N3: RectoratDashboard,
-};
+    N1: ChefDepartementDashboard,
+    N2: DoyenDashboard,
+    N3: RectoratDashboard,
+    N4: DirecteurLaboratoireDashboard,
+    A2: OrganizerDashboard,
+  };
 
 export default function ProfilePage() {
   const router = useRouter();

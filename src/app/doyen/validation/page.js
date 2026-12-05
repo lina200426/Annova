@@ -28,6 +28,27 @@ const filters = [
   { label: "Révision demandée", value: "revision" },
 ];
 
+// تحويل اسم نوع الجهة إلى اسم مفهوم
+const entityLabels = {
+  laboratoire: "Laboratoire",
+  departement: "Département",
+  faculte: "Faculté",
+  rectorat: "Rectorat",
+};
+
+// تحويل أسماء الحالات
+const statusLabels = {
+  draft: "Brouillon",
+  pending_n1: "En attente N1",
+  pending_n2: "En attente N2",
+  pending_n3: "En attente N3",
+  pending_n4: "En attente N4",
+  validation1: "Validée N2",
+  validation_final: "Validée définitivement",
+  refused: "Refusée",
+  revision: "Révision demandée",
+};
+
 export default function ValidationN2() {
   const router = useRouter();
 
@@ -92,7 +113,6 @@ export default function ValidationN2() {
 
           setAccessDenied(false);
 
-          // Écoute des manifestations en temps réel
           unsubscribeEvents = onSnapshot(
             collection(db, "events"),
             (snapshot) => {
@@ -103,12 +123,15 @@ export default function ValidationN2() {
                 ...item.data(),
               }));
 
-              // Exclure les brouillons
-              const submittedEvents = eventsList.filter(
-                (event) => event.status !== "draft"
+              // Les manifestations doivent être au niveau N2
+              // et avoir été envoyées pour validation.
+              const n2Events = eventsList.filter(
+                (event) =>
+                  event.currentValidationLevel === "N2" &&
+                  event.status !== "draft"
               );
 
-              setEvents(submittedEvents);
+              setEvents(n2Events);
               setLoading(false);
             },
             (error) => {
@@ -125,7 +148,6 @@ export default function ValidationN2() {
               }
             }
           );
-
         } catch (error) {
           console.error("Erreur :", error);
 
@@ -148,25 +170,28 @@ export default function ValidationN2() {
   }, [router]);
 
   // Statistiques
-  const statistics = useMemo(() => ({
-    total: events.length,
+  const statistics = useMemo(
+    () => ({
+      total: events.length,
 
-    pending: events.filter(
-      (event) => event.status === "pending_n2"
-    ).length,
+      pending: events.filter(
+        (event) => event.status === "pending_n2"
+      ).length,
 
-    validated: events.filter(
-      (event) => event.status === "validation1"
-    ).length,
+      validated: events.filter(
+        (event) => event.status === "validation1"
+      ).length,
 
-    refused: events.filter(
-      (event) => event.status === "refused"
-    ).length,
+      refused: events.filter(
+        (event) => event.status === "refused"
+      ).length,
 
-    revision: events.filter(
-      (event) => event.status === "revision"
-    ).length,
-  }), [events]);
+      revision: events.filter(
+        (event) => event.status === "revision"
+      ).length,
+    }),
+    [events]
+  );
 
   // Recherche et filtrage
   const filteredEvents = useMemo(() => {
@@ -182,11 +207,23 @@ export default function ValidationN2() {
         (event.title || "").toLowerCase().includes(searchText) ||
         (event.organizer || "").toLowerCase().includes(searchText) ||
         (event.type || "").toLowerCase().includes(searchText) ||
-        (event.location || "").toLowerCase().includes(searchText);
+        (event.location || "").toLowerCase().includes(searchText) ||
+        (event.organizerEntity || "").toLowerCase().includes(searchText);
 
       return matchesStatus && matchesSearch;
     });
   }, [events, activeFilter, search]);
+
+  // تحويل Circuit de validation إلى مصفوفة أسماء
+  const getValidationCircuit = (event) => {
+    if (!Array.isArray(event.validationCircuit)) return [];
+
+    return event.validationCircuit.map((item) => {
+      if (typeof item === "string") return item;
+
+      return item.level || item.role || "";
+    }).filter(Boolean);
+  };
 
   // Modifier le statut d'une manifestation
   const handleDecision = async (event, newStatus) => {
@@ -212,27 +249,83 @@ export default function ValidationN2() {
       setUpdatingId(event.id);
       setMessage("");
 
-      await updateDoc(doc(db, "events", event.id), {
+      let nextValidationLevel = event.currentValidationLevel;
+
+      if (newStatus === "validation1") {
+        const circuit = getValidationCircuit(event);
+
+        // إذا كان N3 موجود في المسار،
+        // تنتقل manifestation إلى Rectorat.
+        nextValidationLevel = circuit.includes("N3")
+          ? "N3"
+          : "completed";
+      }
+
+      const updateData = {
         status: newStatus,
         n2Decision: newStatus,
         validatedByN2: user.uid,
         n2DecisionAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-      });
+      };
+
+      if (
+        newStatus === "validation1" ||
+        newStatus === "refused" ||
+        newStatus === "revision"
+      ) {
+        updateData.currentValidationLevel =
+          newStatus === "validation1"
+            ? nextValidationLevel
+            : "N2";
+      }
+
+      await updateDoc(
+        doc(db, "events", event.id),
+        updateData
+      );
 
       setMessage(decisionMessages[newStatus]);
       setSelectedEvent(null);
-
     } catch (error) {
       console.error("Erreur de validation :", error);
 
       setMessage(
         "Impossible de modifier le statut. Vérifiez les autorisations Firestore."
       );
-
     } finally {
       setUpdatingId(null);
     }
+  };
+
+  // Style du statut
+  const getStatusStyle = (status) => {
+    const styles = {
+      pending_n2: "bg-amber-50 text-amber-700",
+      validation1: "bg-emerald-50 text-emerald-700",
+      refused: "bg-red-50 text-red-700",
+      revision: "bg-purple-50 text-purple-700",
+      pending_n3: "bg-blue-50 text-blue-700",
+    };
+
+    return styles[status] || "bg-gray-100 text-gray-600";
+  };
+
+  // Nom du statut
+  const getStatusLabel = (status) => {
+    return statusLabels[status] || status || "Inconnu";
+  };
+
+  // Calculer le budget à partir des lignes
+  const getBudgetTotal = (event) => {
+    if (Array.isArray(event.budgetItems)) {
+      return event.budgetItems.reduce(
+        (total, item) => total + Number(item.amount || 0),
+        0
+      );
+    }
+
+    return Number(event.estimatedBudget || 0);
   };
 
   // Chargement
@@ -270,33 +363,8 @@ export default function ValidationN2() {
     );
   }
 
-  // Style du statut
-  const getStatusStyle = (status) => {
-    const styles = {
-      pending_n2: "bg-amber-50 text-amber-700",
-      validation1: "bg-emerald-50 text-emerald-700",
-      refused: "bg-red-50 text-red-700",
-      revision: "bg-purple-50 text-purple-700",
-    };
-
-    return styles[status] || "bg-gray-100 text-gray-600";
-  };
-
-  // Nom du statut
-  const getStatusLabel = (status) => {
-    const labels = {
-      pending_n2: "En attente N2",
-      validation1: "Validée N2",
-      refused: "Refusée",
-      revision: "Révision demandée",
-    };
-
-    return labels[status] || status || "Inconnu";
-  };
-
   return (
     <main className="min-h-screen w-full bg-[#F5F7FA]">
-
       <Header onBack={() => router.back()} />
 
       <div className="w-full px-5 py-10 sm:px-8 lg:px-12">
@@ -356,7 +424,6 @@ export default function ValidationN2() {
 
           {/* Recherche et filtres */}
           <div className="border-b border-gray-100 p-6 lg:p-8">
-
             <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
               <div>
                 <h2 className="text-xl font-bold text-[#142B4A]">
@@ -398,7 +465,6 @@ export default function ValidationN2() {
           {/* Tableau */}
           <div className="w-full overflow-x-auto">
             <table className="w-full min-w-[1100px] table-auto text-left">
-
               <thead className="bg-[#F8FAFC]">
                 <tr>
                   <th className="w-[22%] px-7 py-5 text-xs font-bold uppercase tracking-wide text-gray-400">
@@ -433,7 +499,6 @@ export default function ValidationN2() {
                     key={event.id}
                     className="transition hover:bg-[#FAFBFD]"
                   >
-
                     <td className="px-7 py-6">
                       <p className="break-words text-sm font-bold leading-6 text-[#142B4A]">
                         {event.title || "Sans titre"}
@@ -486,7 +551,6 @@ export default function ValidationN2() {
 
                     <td className="px-7 py-6">
                       <div className="flex min-w-[125px] flex-col items-start gap-3">
-
                         <button
                           type="button"
                           onClick={() => setSelectedEvent(event)}
@@ -531,7 +595,6 @@ export default function ValidationN2() {
                             </button>
                           </>
                         )}
-
                       </div>
                     </td>
                   </tr>
@@ -558,16 +621,16 @@ export default function ValidationN2() {
         {/* Fenêtre des détails */}
         {selectedEvent && (
           <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#142B4A]/50 p-4">
-
             <div className="my-8 w-full max-w-3xl rounded-2xl bg-white p-6 shadow-xl sm:p-9">
 
+              {/* En-tête modal */}
               <div className="mb-8 flex items-start justify-between border-b border-gray-100 pb-6">
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs font-bold tracking-wide text-[#2864A6]">
                     DÉTAILS DE LA MANIFESTATION
                   </p>
 
-                  <h2 className="mt-3 text-2xl font-extrabold text-[#142B4A]">
+                  <h2 className="mt-3 break-words text-2xl font-extrabold text-[#142B4A]">
                     {selectedEvent.title || "Sans titre"}
                   </h2>
                 </div>
@@ -588,10 +651,64 @@ export default function ValidationN2() {
                 </h3>
 
                 <div className="grid gap-6 sm:grid-cols-2">
-                  <Detail label="Type" value={selectedEvent.type} />
-                  <Detail label="Organisateur" value={selectedEvent.organizer} />
-                  <Detail label="Email" value={selectedEvent.organizerEmail} />
-                  <Detail label="Lieu" value={selectedEvent.location} />
+                  <Detail
+                    label="Type de manifestation"
+                    value={selectedEvent.type}
+                  />
+
+                  <Detail
+                    label="Titre"
+                    value={selectedEvent.title}
+                  />
+
+                  <Detail
+                    label="Organisateur"
+                    value={selectedEvent.organizer}
+                  />
+
+                  <Detail
+                    label="Email"
+                    value={selectedEvent.organizerEmail}
+                  />
+
+                  <Detail
+                    label="Lieu"
+                    value={selectedEvent.location}
+                  />
+
+                  <Detail
+                    label="Format"
+                    value={selectedEvent.format}
+                  />
+                </div>
+              </div>
+
+              <div className="my-7 border-t border-gray-100" />
+
+              {/* Entité organisatrice */}
+              <div className="mb-7">
+                <h3 className="mb-5 text-base font-bold text-[#142B4A]">
+                  Entité organisatrice
+                </h3>
+
+                <div className="grid gap-6 sm:grid-cols-2">
+                  <Detail
+                    label="Type d'entité"
+                    value={
+                      entityLabels[selectedEvent.organizerEntityType] ||
+                      selectedEvent.organizerEntityType
+                    }
+                  />
+
+                  <Detail
+                    label="Nom de l'entité"
+                    value={selectedEvent.organizerEntity}
+                  />
+
+                  <Detail
+                    label="Portée de la manifestation"
+                    value={selectedEvent.scope}
+                  />
                 </div>
               </div>
 
@@ -615,12 +732,8 @@ export default function ValidationN2() {
                   />
 
                   <Detail
-                    label="Budget prévisionnel"
-                    value={
-                      selectedEvent.estimatedBudget != null
-                        ? `${selectedEvent.estimatedBudget} DZD`
-                        : "Non renseigné"
-                    }
+                    label="Budget total"
+                    value={`${getBudgetTotal(selectedEvent).toLocaleString("fr-FR")} DA`}
                   />
 
                   <Detail
@@ -632,8 +745,114 @@ export default function ValidationN2() {
 
               <div className="my-7 border-t border-gray-100" />
 
+              {/* Budget détaillé */}
+              <div className="mb-7">
+                <h3 className="mb-5 text-base font-bold text-[#142B4A]">
+                  Détail du budget
+                </h3>
+
+                {Array.isArray(selectedEvent.budgetItems) &&
+                selectedEvent.budgetItems.length > 0 ? (
+                  <div className="overflow-hidden rounded-xl border border-gray-100">
+                    <table className="w-full text-left">
+                      <thead className="bg-[#F8FAFC]">
+                        <tr>
+                          <th className="px-5 py-4 text-xs font-bold text-gray-500">
+                            Désignation
+                          </th>
+
+                          <th className="px-5 py-4 text-right text-xs font-bold text-gray-500">
+                            Montant
+                          </th>
+                        </tr>
+                      </thead>
+
+                      <tbody className="divide-y divide-gray-100">
+                        {selectedEvent.budgetItems.map((item, index) => (
+                          <tr key={index}>
+                            <td className="px-5 py-4 text-sm text-[#142B4A]">
+                              {item.label || "Non renseigné"}
+                            </td>
+
+                            <td className="px-5 py-4 text-right text-sm font-semibold text-[#142B4A]">
+                              {Number(item.amount || 0).toLocaleString("fr-FR")} DA
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+
+                      <tfoot className="bg-[#F8FAFC]">
+                        <tr>
+                          <td className="px-5 py-4 text-sm font-bold text-[#142B4A]">
+                            Total
+                          </td>
+
+                          <td className="px-5 py-4 text-right text-sm font-extrabold text-[#2864A6]">
+                            {getBudgetTotal(selectedEvent).toLocaleString("fr-FR")} DA
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="rounded-xl bg-[#F5F7FA] p-5 text-sm text-gray-500">
+                    Aucun détail budgétaire renseigné.
+                  </p>
+                )}
+              </div>
+
+              <div className="my-7 border-t border-gray-100" />
+
+              {/* Circuit de validation */}
+              <div className="mb-7">
+                <h3 className="mb-5 text-base font-bold text-[#142B4A]">
+                  Circuit de validation
+                </h3>
+
+                {getValidationCircuit(selectedEvent).length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[#F5F7FA] p-5">
+                    {getValidationCircuit(selectedEvent).map((level, index) => (
+                      <span
+                        key={index}
+                        className="flex items-center gap-3"
+                      >
+                        <span
+                          className={`rounded-lg px-4 py-2 text-sm font-bold ${
+                            level === selectedEvent.currentValidationLevel
+                              ? "bg-[#2864A6] text-white"
+                              : "bg-[#EAF1FA] text-[#2864A6]"
+                          }`}
+                        >
+                          {level}
+                        </span>
+
+                        {index <
+                          getValidationCircuit(selectedEvent).length - 1 && (
+                          <span className="font-bold text-gray-400">
+                            →
+                          </span>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="rounded-xl bg-[#F5F7FA] p-5 text-sm text-gray-500">
+                    Aucun circuit de validation renseigné.
+                  </p>
+                )}
+
+                <p className="mt-3 text-xs text-gray-500">
+                  Niveau actuel :{" "}
+                  <span className="font-bold text-[#2864A6]">
+                    {selectedEvent.currentValidationLevel || "Non renseigné"}
+                  </span>
+                </p>
+              </div>
+
+              <div className="my-7 border-t border-gray-100" />
+
               {/* Objectifs scientifiques */}
-              <div>
+              <div className="mb-7">
                 <h3 className="mb-4 text-base font-bold text-[#142B4A]">
                   Objectifs scientifiques
                 </h3>
@@ -645,7 +864,8 @@ export default function ValidationN2() {
                 </div>
               </div>
 
-              <div className="mt-8 flex justify-end">
+              {/* Actions modal */}
+              <div className="mt-8 flex flex-wrap justify-end gap-3">
                 <Button
                   variant="outline"
                   onClick={() => setSelectedEvent(null)}
@@ -653,7 +873,6 @@ export default function ValidationN2() {
                   Fermer
                 </Button>
               </div>
-
             </div>
           </div>
         )}
@@ -662,7 +881,6 @@ export default function ValidationN2() {
         <footer className="py-10 text-center text-xs text-gray-400">
           © {new Date().getFullYear()} UBMA NOVA — Espace Doyen N2
         </footer>
-
       </div>
     </main>
   );

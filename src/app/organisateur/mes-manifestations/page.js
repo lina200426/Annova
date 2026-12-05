@@ -48,7 +48,6 @@ const statusStyles = {
 const filters = [
   { label: "Toutes", value: "all" },
   { label: "Brouillons", value: "draft" },
-  { label: "En attente N2", value: "pending_n2" },
   { label: "Validées", value: "validation1" },
   { label: "Révision demandée", value: "revision" },
   { label: "Refusées", value: "refused" },

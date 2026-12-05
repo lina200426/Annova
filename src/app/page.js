@@ -86,7 +86,7 @@ const profileLabels = {
 export default function Home() {
   const router = useRouter();
 
-  // État général
+  // États généraux
   const [mounted, setMounted] = useState(false);
   const [currentYear, setCurrentYear] = useState("");
 
@@ -138,6 +138,16 @@ export default function Home() {
         }
 
         setAuthLoading(false);
+      },
+      (error) => {
+        console.error(
+          "Erreur d'authentification :",
+          error
+        );
+
+        setCurrentUser(null);
+        setUserProfile(null);
+        setAuthLoading(false);
       }
     );
 
@@ -158,7 +168,7 @@ export default function Home() {
     profileLabels[userProfile?.selectedProfile] ||
     "Profil utilisateur";
 
-  // Récupération des événements validés
+  // Récupération des événements validés définitivement
   useEffect(() => {
     const eventsQuery = query(
       collection(db, "events"),
@@ -200,6 +210,11 @@ export default function Home() {
 
     return () => unsubscribe();
   }, []);
+
+  // Navigation vers la page publique de détail
+  const goToEventDetails = (eventId) => {
+    router.push(`/evenements/${eventId}`);
+  };
 
   return (
     <main>
@@ -396,7 +411,17 @@ export default function Home() {
 
                 <article
                   key={event.id}
-                  className="flex flex-col rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg"
+                  onClick={() => goToEventDetails(event.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      goToEventDetails(event.id);
+                    }
+                  }}
+                  role="link"
+                  tabIndex={0}
+                  aria-label={`Voir les détails de ${event.title || "cet événement"}`}
+                  className="flex cursor-pointer flex-col rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-[#2864A6] hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[#2864A6]"
                 >
 
                   <div className="mb-4 flex items-center justify-between gap-3">
@@ -470,6 +495,13 @@ export default function Home() {
 
                     </div>
                   )}
+
+                  {/* Bouton visuel de consultation */}
+                  <div className="mt-5 border-t border-gray-100 pt-4">
+                    <span className="text-sm font-bold text-[#2864A6]">
+                      Voir les détails →
+                    </span>
+                  </div>
 
                 </article>
 
