@@ -327,15 +327,19 @@ export default function Registration() {
 
           setEvent({
             id: eventId,
-            name:
-              data.name ||
-              "International Scientific Conference",
-            date: data.date || "",
+            name: data.title || data.name || "International Scientific Conference",
+
+            date: data.startDate
+              ? data.endDate
+                ? `${data.startDate} - ${data.endDate}`
+                : data.startDate
+              : data.date || "",
+
             location: data.location || "",
+
             capacity: Number(data.capacity ?? 100),
-            onsiteRegisteredCount: Number(
-              data.onsiteRegisteredCount ?? 0
-            ),
+            onsiteRegisteredCount: Number(data.onsiteRegisteredCount ?? 0),
+
             pricing: data.pricing || {},
           });
         } else {
