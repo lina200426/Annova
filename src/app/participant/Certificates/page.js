@@ -170,6 +170,8 @@ export default function CertificatesPage() {
   useEffect(() => {
     if (!isLoaded) return;
 
+    // Origin is only known in the browser; set it after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOrigin(window.location.origin);
 
     const requestedId = new URLSearchParams(

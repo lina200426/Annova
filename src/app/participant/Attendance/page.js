@@ -60,6 +60,7 @@ export default function AttendancePage() {
   const [checking, setChecking] = useState(false);
 
   const scannerRef = useRef(null);
+  const [scannerActive, setScannerActive] = useState(false);
 
   const en = language === "en";
 
@@ -284,11 +285,13 @@ export default function AttendancePage() {
 
           scanner.clear().catch(() => {});
           scannerRef.current = null;
+          setScannerActive(false);
         },
         () => {}
       );
 
       scannerRef.current = scanner;
+      setScannerActive(true);
     } catch (error) {
       console.error("QR scanner error:", error);
 
@@ -395,7 +398,7 @@ export default function AttendancePage() {
 
             <button
               onClick={startScanner}
-              disabled={!!scannerRef.current}
+              disabled={scannerActive}
               className="mt-4 rounded-lg bg-teal-700 px-5 py-3 font-semibold text-white disabled:opacity-50"
             >
               {en ? "Start camera" : "Démarrer la caméra"}

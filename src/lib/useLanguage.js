@@ -50,6 +50,8 @@ export default function useLanguage() {
         ? savedLanguage
         : "fr";
 
+    // Restore the saved language once the hook mounts (browser-only).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLanguage(initialLanguage);
     setIsLoaded(true);
 
