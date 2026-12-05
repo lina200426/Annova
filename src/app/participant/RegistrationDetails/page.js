@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
@@ -168,7 +168,7 @@ function formatAmount(amount, language) {
   ).format(amount);
 }
 
-export default function RegistrationDetailsPage() {
+function RegistrationDetailsContent() {
   const { language } = useLanguage();
 
   const currentLanguage = language === "en" ? "en" : "fr";
@@ -727,5 +727,13 @@ export default function RegistrationDetailsPage() {
         </footer>
       </main>
     </div>
+  );
+}
+
+export default function RegistrationDetailsPage() {
+  return (
+    <Suspense fallback={null}>
+      <RegistrationDetailsContent />
+    </Suspense>
   );
 }

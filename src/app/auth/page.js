@@ -231,7 +231,7 @@ export default function AuthPage() {
 
           <Link href="/" className="auth-brand">
             <span className="auth-brand-icon">A</span>
-            <span>UBMA NOVA</span>
+            <span>ANNOVA</span>
           </Link>
 
           <span className="auth-kicker">
@@ -244,7 +244,7 @@ export default function AuthPage() {
           </h1>
 
           <p>
-            Rejoignez UBMA NOVA et découvrez une nouvelle façon
+            Rejoignez ANNOVA et découvrez une nouvelle façon
             d'organiser, de gérer et de suivre les événements
             scientifiques universitaires.
           </p>
@@ -289,7 +289,7 @@ export default function AuthPage() {
                   <div className="auth-heading">
 
                     <span className="auth-small-label">
-                      BIENVENUE SUR UBMA NOVA
+                      BIENVENUE SUR ANNOVA
                     </span>
 
                     <h2>Créer un compte</h2>
@@ -613,7 +613,7 @@ export default function AuthPage() {
           </div>
 
           <p className="auth-legal">
-            © 2026 UBMA NOVA — Plateforme de gestion des événements
+            © 2026 ANNOVA — Plateforme de gestion des événements
             scientifiques.
           </p>
 
