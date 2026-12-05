@@ -1,0 +1,633 @@
+
+/* =====================================
+   GENERAL PAGE
+===================================== */
+
+.page {
+  min-height: 100vh;
+  width: 100%;
+  background: #f5f7fb;
+  color: #172033;
+}
+
+.container {
+  width: min(1050px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 30px 0 65px;
+}
+
+.cibTheme {
+  background: #f2f6fd;
+}
+
+.edahabiaTheme {
+  background: #fbf8f0;
+}
+
+/* =====================================
+   BACK BUTTON
+===================================== */
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 25px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #536176;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.backLink:hover {
+  color: #175fc2;
+  text-decoration: underline;
+}
+
+.edahabiaTheme .backLink:hover {
+  color: #a77a21;
+}
+
+/* =====================================
+   PAGE HEADINGS
+===================================== */
+
+.cibHeading,
+.edahabiaHeading {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 24px;
+}
+
+.cibHeading h1,
+.edahabiaHeading h1 {
+  margin: 0 0 6px;
+  font-size: 23px;
+  font-weight: 750;
+  line-height: 1.35;
+  color: #172033;
+}
+
+.cibHeading p,
+.edahabiaHeading p {
+  margin: 0;
+  color: #758196;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* =====================================
+   LOGOS
+===================================== */
+
+.cibLogo,
+.edahabiaLogo {
+  width: 54px;
+  height: 54px;
+  min-width: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+}
+
+.cibLogo {
+  gap: 4px;
+  background: #e6efff;
+  color: #1759c5;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.edahabiaLogo {
+  gap: 4px;
+  background: #fff2d1;
+  color: #a87513;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+
+.edahabiaLogo span {
+  font-size: 10px;
+}
+
+/* =====================================
+   PAYMENT LAYOUT
+===================================== */
+
+.cibLayout,
+.edahabiaLayout {
+  display: block;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.cibMainCard,
+.edahabiaMainCard {
+  width: 100%;
+  padding: 27px 32px;
+  background: #fff;
+  border: 1px solid #e8edf4;
+  border-radius: 18px;
+  box-shadow: 0 8px 30px rgba(20, 35, 60, 0.05);
+}
+
+.edahabiaMainCard {
+  border-color: #eee4cb;
+}
+
+/* Keep summary styles available for other pages */
+
+.summaryCard,
+.edahabiaSummary {
+  background: #fff;
+  border: 1px solid #e8edf4;
+  border-radius: 18px;
+  padding: 25px;
+  box-shadow: 0 8px 30px rgba(20, 35, 60, 0.05);
+}
+
+.summaryCard h2,
+.edahabiaSummary h2 {
+  margin: 0 0 20px;
+  font-size: 18px;
+}
+
+/* =====================================
+   CIB CARD DESIGN
+===================================== */
+
+.cibCardVisual {
+  min-height: 185px;
+  max-width: 390px;
+  margin: 0 auto 24px;
+  padding: 22px;
+  border-radius: 17px;
+  color: white;
+  background: linear-gradient(
+    135deg,
+    #102b58,
+    #1765c8 75%,
+    #4d91e8
+  );
+  box-shadow: 0 14px 28px rgba(22, 75, 150, 0.2);
+}
+
+.cardTop,
+.cardBottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cardTop span {
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.cardChip {
+  width: 43px;
+  height: 32px;
+  margin-top: 25px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #e5e8ec, #aeb8c7);
+}
+
+.cardNumber {
+  margin: 17px 0;
+  font-size: 16px;
+  letter-spacing: 3px;
+}
+
+.cardBottom {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+}
+
+/* =====================================
+   EDAHABIA CARD DESIGN
+===================================== */
+
+.edahabiaCardVisual {
+  min-height: 185px;
+  max-width: 390px;
+  margin: 0 auto 24px;
+  padding: 22px;
+  border-radius: 17px;
+  color: #5e4311;
+  background: linear-gradient(
+    135deg,
+    #f7e6b6,
+    #e9c76f 60%,
+    #c99b3b
+  );
+  box-shadow: 0 14px 28px rgba(160, 119, 35, 0.16);
+}
+
+.edahabiaCardTop,
+.edahabiaCardBottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.edahabiaCardTop div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 850;
+  letter-spacing: 0.8px;
+}
+
+.goldChip {
+  width: 43px;
+  height: 32px;
+  margin-top: 27px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #f8f1d8, #b99b58);
+  border: 1px solid rgba(111, 79, 22, 0.2);
+}
+
+.edahabiaCardBottom {
+  margin-top: 22px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+}
+
+/* =====================================
+   SECURE LINE
+===================================== */
+
+.secureLine,
+.edahabiaSecure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin: 19px 0 25px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.secureLine {
+  color: #1b62bd;
+}
+
+.edahabiaSecure {
+  color: #98701f;
+}
+
+/* =====================================
+   PAYMENT FORM
+===================================== */
+
+.paymentForm {
+  display: flex;
+  flex-direction: column;
+  gap: 21px;
+  width: 100%;
+}
+
+.paymentInputGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.paymentInputGroup label {
+  display: block;
+  margin: 0;
+  color: #344256;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.paymentInputGroup input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding: 0 15px;
+  border: 1px solid #dce3ed;
+  border-radius: 9px;
+  background: #fff;
+  color: #243247;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.paymentInputGroup input::placeholder {
+  color: #a5afbd;
+  letter-spacing: 0.3px;
+}
+
+.paymentInputGroup input:focus {
+  border-color: #3978c9;
+  box-shadow: 0 0 0 3px rgba(57, 120, 201, 0.10);
+}
+
+.paymentInputGroup input:disabled {
+  background: #f5f6f8;
+  cursor: not-allowed;
+}
+
+.edahabiaTheme .paymentInputGroup input:focus {
+  border-color: #c49a43;
+  box-shadow: 0 0 0 3px rgba(196, 154, 67, 0.12);
+}
+
+.paymentInputRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  width: 100%;
+}
+
+/* =====================================
+   TRANSACTION REFERENCE
+===================================== */
+
+.transactionReference {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 0;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.transactionReference span {
+  color: #8290a2;
+  font-size: 12px;
+}
+
+.transactionReference strong {
+  color: #253248;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* Compatibility with previous summary rows */
+
+.summaryRow {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 13px 0;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.summaryRow span {
+  color: #8290a2;
+  font-size: 12px;
+}
+
+.summaryRow strong {
+  color: #253248;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+/* =====================================
+   PAYMENT BUTTONS
+===================================== */
+
+.cibSuccessButton,
+.edahabiaSuccessButton,
+.failureButton {
+  min-height: 48px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.cibSuccessButton {
+  color: white;
+  background: #175fc2;
+}
+
+.cibSuccessButton:hover {
+  background: #104b9e;
+}
+
+.edahabiaSuccessButton {
+  color: white;
+  background: #a77a21;
+}
+
+.edahabiaSuccessButton:hover {
+  background: #896016;
+}
+
+.failureButton {
+  color: #b33d46;
+  background: #fff0f0;
+  border: 1px solid #f4d5d7;
+}
+
+.failureButton:hover {
+  background: #ffe5e6;
+}
+
+.cibSuccessButton:disabled,
+.edahabiaSuccessButton:disabled,
+.failureButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* =====================================
+   ERROR AND SUCCESS MESSAGES
+===================================== */
+
+.errorMessage,
+.successNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  margin-top: 4px;
+  border-radius: 11px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.errorMessage {
+  color: #a92e38;
+  background: #fff0f0;
+}
+
+.successNotice {
+  color: #176c46;
+  background: #eaf8f0;
+}
+
+.errorMessage svg,
+.successNotice svg {
+  flex-shrink: 0;
+}
+
+.successNotice a {
+  display: block;
+  margin-top: 8px;
+  color: inherit;
+  font-weight: 700;
+}
+
+/* =====================================
+   AMOUNT STYLES - KEPT FOR COMPATIBILITY
+===================================== */
+
+.totalAmount,
+.edahabiaTotal {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 20px;
+  padding-top: 18px;
+}
+
+.totalAmount {
+  border-top: 2px solid #e7eef9;
+}
+
+.totalAmount span,
+.edahabiaTotal span {
+  color: #778397;
+  font-size: 13px;
+}
+
+.totalAmount strong {
+  color: #175fc2;
+  font-size: 25px;
+}
+
+.edahabiaTotal {
+  border-top: 2px solid #f0e3c4;
+}
+
+.edahabiaTotal strong {
+  color: #98701f;
+  font-size: 25px;
+}
+
+/* =====================================
+   LOADING AND NOT FOUND STATES
+===================================== */
+
+.state {
+  min-height: 55vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 30px;
+  text-align: center;
+}
+
+.state h2 {
+  margin: 0;
+  color: #253248;
+  font-size: 20px;
+}
+
+/* =====================================
+   RESPONSIVE
+===================================== */
+
+@media (max-width: 760px) {
+  .container {
+    width: calc(100% - 28px);
+    padding-top: 22px;
+    padding-bottom: 40px;
+  }
+
+  .cibMainCard,
+  .edahabiaMainCard {
+    padding: 21px 18px;
+  }
+
+  .cibHeading h1,
+  .edahabiaHeading h1 {
+    font-size: 19px;
+  }
+
+  .cibLogo,
+  .edahabiaLogo {
+    width: 49px;
+    height: 49px;
+    min-width: 49px;
+  }
+
+  .edahabiaLogo span {
+    font-size: 9px;
+  }
+
+  .cibCardVisual,
+  .edahabiaCardVisual {
+    min-height: 170px;
+    padding: 19px;
+  }
+
+  .paymentForm {
+    gap: 18px;
+  }
+
+  .paymentInputRow {
+    gap: 13px;
+  }
+}
+
+@media (max-width: 420px) {
+  .paymentInputRow {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .cibHeading,
+  .edahabiaHeading {
+    gap: 11px;
+  }
+
+  .cibHeading h1,
+  .edahabiaHeading h1 {
+    font-size: 17px;
+  }
+
+  .cibHeading p,
+  .edahabiaHeading p {
+    font-size: 12px;
+  }
+
+  .cardNumber {
+    font-size: 14px;
+    letter-spacing: 2px;
+  }
+}
