@@ -1,9 +1,9 @@
 
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 import {
   CalendarDays,
@@ -11,15 +11,33 @@ import {
   FolderOpen,
   Award,
   ChevronRight,
+  UserRound,
+  LogOut,
+  Clock,
 } from "lucide-react";
 
+import { onAuthStateChanged, signOut } from "firebase/auth";
+
 import useLanguage from "@/lib/useLanguage";
+import { auth } from "@/lib/firebase";
 
 export default function Sidebar({ isOpen = false, onClose = () => {} }) {
   const { language } = useLanguage();
   const pathname = usePathname();
+  const router = useRouter();
 
   const isFrench = language === "fr";
+
+  const [logoutLoading, setLogoutLoading] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setSignedIn(Boolean(user));
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   // Hide Sidebar on all payment pages
   const isPaymentPage =
@@ -30,12 +48,30 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
     onClose();
   }, [pathname]);
 
+  const handleLogout = async () => {
+    if (logoutLoading) return;
+
+    try {
+      setLogoutLoading(true);
+      await signOut(auth);
+      router.replace("/auth");
+    } catch (error) {
+      console.error("Logout error:", error);
+      setLogoutLoading(false);
+    }
+  };
+
   // Do not display Sidebar on payment pages
   if (isPaymentPage) {
     return null;
   }
 
   const menuItems = [
+    {
+      href: "/profile",
+      label: isFrench ? "Mon compte" : "My account",
+      icon: UserRound,
+    },
     {
       href: "/participant/MyRegistrations",
       label: isFrench ? "Mes inscriptions" : "My registrations",
@@ -129,6 +165,35 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
             );
           })}
         </nav>
+
+        {signedIn && (
+          <div className="participant-sidebar-footer">
+            <button
+              type="button"
+              className="participant-sidebar-logout"
+              onClick={handleLogout}
+              disabled={logoutLoading}
+            >
+              {logoutLoading ? (
+                <>
+                  <Clock size={18} strokeWidth={1.9} />
+                  <span>
+                    {isFrench
+                      ? "Déconnexion..."
+                      : "Signing out..."}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <LogOut size={18} strokeWidth={1.9} />
+                  <span>
+                    {isFrench ? "Se déconnecter" : "Sign out"}
+                  </span>
+                </>
+              )}
+            </button>
+          </div>
+        )}
       </aside>
     </>
   );

@@ -30,7 +30,7 @@ import Header from "@/components/layout/Header";
 import Button from "@/components/ui/Button";
 import useLanguage from "../../../lib/useLanguage";
 
-import { db } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
 
 const REGISTRATION_ID_KEY = "annova-registration-id";
@@ -220,6 +220,20 @@ function RegistrationDetailsContent() {
           ...registrationSnapshot.data(),
         };
 
+        // A user may only open their own registration.
+        const currentUser = auth.currentUser;
+
+        if (
+          !currentUser ||
+          registrationData.participantId !== currentUser.uid
+        ) {
+          if (isMounted) {
+            setNotFound(true);
+            setPageLoading(false);
+          }
+          return;
+        }
+
         if (isMounted) {
           setRegistration(registrationData);
           setNotFound(false);
@@ -277,7 +291,7 @@ function RegistrationDetailsContent() {
             {error ? t.registrationError : t.missingText}
           </p>
 
-          <Button href="/participant/Dashboard">
+          <Button href="/profile">
             {t.dashboard}
           </Button>
         </div>
@@ -395,7 +409,7 @@ function RegistrationDetailsContent() {
 
         {/* Back navigation */}
         <Link
-          href="/participant/Dashboard"
+          href="/profile"
           className="details-back"
         >
           <ArrowLeft size={18} />

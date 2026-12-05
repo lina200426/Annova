@@ -19,7 +19,7 @@ import Header from "@/components/layout/Header";
 import Button from "@/components/ui/Button";
 import useLanguage from "@/lib/useLanguage";
 
-import { db } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
 
 const REGISTRATION_ID_KEY = "annova-registration-id";
@@ -177,6 +177,20 @@ export default function PaymentPage() {
           ...registrationSnapshot.data(),
         };
 
+        // A user may only pay for their own registration.
+        const currentUser = auth.currentUser;
+
+        if (
+          !currentUser ||
+          registrationData.participantId !== currentUser.uid
+        ) {
+          if (isMounted) {
+            setNotFound(true);
+            setPageLoading(false);
+          }
+          return;
+        }
+
         if (isMounted) {
           setRegistration(registrationData);
           setPageLoading(false);
@@ -287,7 +301,7 @@ export default function PaymentPage() {
 
           <p>{error || t.missingText}</p>
 
-          <Button href="/participant/Dashboard">
+          <Button href="/profile">
             {t.goDashboard}
           </Button>
         </div>

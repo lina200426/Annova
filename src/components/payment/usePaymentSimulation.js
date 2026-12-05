@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import useLanguage from "@/lib/useLanguage";
 
-import { db } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 
 import {
   doc,
@@ -158,9 +158,22 @@ export default function usePaymentSimulation(method) {
           return;
         }
 
-        if (!cancelled) {
-          const data = registrationSnapshot.data();
+        const data = registrationSnapshot.data();
 
+        // A user may only pay for their own registration.
+        const currentUser = auth.currentUser;
+
+        if (
+          !currentUser ||
+          data.participantId !== currentUser.uid
+        ) {
+          if (!cancelled) {
+            setNotFound(true);
+          }
+          return;
+        }
+
+        if (!cancelled) {
           setRegistration({
             id: registrationSnapshot.id,
             ...data,

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -10,6 +10,7 @@ import {
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
   updateProfile,
+  onAuthStateChanged,
 } from "firebase/auth";
 
 import {
@@ -19,6 +20,29 @@ import {
 } from "firebase/firestore";
 
 import { auth, db } from "@/lib/firebase";
+
+// Only allow internal application paths as return targets.
+// The personal dashboard is the default destination.
+function getSafeReturnUrl(defaultPath = "/profile") {
+  if (typeof window === "undefined") {
+    return defaultPath;
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const returnUrl = params.get("returnUrl");
+
+  if (
+    returnUrl &&
+    returnUrl.startsWith("/") &&
+    !returnUrl.startsWith("//") &&
+    !returnUrl.startsWith("/auth") &&
+    !returnUrl.startsWith("/api")
+  ) {
+    return returnUrl;
+  }
+
+  return defaultPath;
+}
 
 export default function AuthPage() {
   const router = useRouter();
@@ -37,22 +61,21 @@ export default function AuthPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  // Get the page the user wanted to visit before authentication.
-  const getSafeReturnUrl = () => {
-    const params = new URLSearchParams(window.location.search);
-    const returnUrl = params.get("returnUrl");
+  // While a form is being submitted, the submit handler owns the redirect
+  // (it may need to finish writing the Firestore profile first).
+  const submittingRef = useRef(false);
 
-    // Only allow internal application paths.
-    if (
-      returnUrl &&
-      returnUrl.startsWith("/") &&
-      !returnUrl.startsWith("//")
-    ) {
-      return returnUrl;
-    }
+  // Users who already have a session should never see the auth forms:
+  // send them straight to their personal account.
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user && !submittingRef.current) {
+        router.replace(getSafeReturnUrl());
+      }
+    });
 
-    return "/";
-  };
+    return () => unsubscribe();
+  }, [router]);
 
   // Switch between signup and login.
   const switchMode = () => {
@@ -101,6 +124,7 @@ export default function AuthPage() {
     }
 
     setLoading(true);
+    submittingRef.current = true;
 
     try {
       // LOGIN
@@ -183,6 +207,7 @@ export default function AuthPage() {
           "Une erreur est survenue. Veuillez réessayer."
       );
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };

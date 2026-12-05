@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Bell, Menu, X } from "lucide-react";
+import { Bell, Menu, X, UserRound } from "lucide-react";
 import { onAuthStateChanged } from "firebase/auth";
 import { collection, query, where, onSnapshot } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
@@ -15,23 +15,29 @@ export default function Header({ variant = "public" }) {
   const isFrench = language === "fr";
   const [unreadCount, setUnreadCount] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
 
   useEffect(() => {
-    if (!isParticipant) return;
     let notificationsUnsubscribe = null;
+
     const authUnsubscribe = onAuthStateChanged(auth, (user) => {
+      setCurrentUser(user);
+
       if (notificationsUnsubscribe) {
         notificationsUnsubscribe();
         notificationsUnsubscribe = null;
       }
-      if (!user) {
+
+      if (!user || !isParticipant) {
         setUnreadCount(0);
         return;
       }
+
       const notificationsQuery = query(
         collection(db, "notifications"),
         where("userId", "==", user.uid)
       );
+
       notificationsUnsubscribe = onSnapshot(
         notificationsQuery,
         (snapshot) => setUnreadCount(
@@ -43,6 +49,7 @@ export default function Header({ variant = "public" }) {
         }
       );
     });
+
     return () => {
       authUnsubscribe();
       if (notificationsUnsubscribe) notificationsUnsubscribe();
@@ -78,6 +85,14 @@ export default function Header({ variant = "public" }) {
           {isParticipant ? (
             <div className="participant-header-actions">
               <Link
+                href="/profile"
+                className="header-account"
+                aria-label={isFrench ? "Mon compte" : "My account"}
+                title={isFrench ? "Mon compte" : "My account"}
+              >
+                <UserRound size={21} strokeWidth={1.9} />
+              </Link>
+              <Link
                 href="/participant/Notifications"
                 className="header-notifications"
                 aria-label={isFrench ? `${unreadCount} notifications non lues` : `${unreadCount} unread notifications`}
@@ -102,7 +117,15 @@ export default function Header({ variant = "public" }) {
                 <span>|</span>
                 <button type="button" className={language === "en" ? "active" : ""} onClick={() => changeLanguage("en")}>EN</button>
               </div>
-              <Link href="/auth" className="btn btn-primary">{isFrench ? "Se connecter" : "Sign in"}</Link>
+              {currentUser ? (
+                <Link href="/profile" className="btn btn-primary">
+                  {isFrench ? "Mon compte" : "My account"}
+                </Link>
+              ) : (
+                <Link href="/auth" className="btn btn-primary">
+                  {isFrench ? "Se connecter" : "Sign in"}
+                </Link>
+              )}
             </nav>
           )}
         </div>

@@ -344,7 +344,7 @@ export default function AttendancePage() {
           </p>
 
           <Link
-            href="/participant/Dashboard"
+            href="/profile"
             className="mt-5 inline-block text-teal-700"
           >
             ← {en ? "Dashboard" : "Tableau de bord"}
@@ -360,7 +360,7 @@ export default function AttendancePage() {
 
       <main className="annova-content mx-auto max-w-5xl px-4 py-10">
         <Link
-          href="/participant/Dashboard"
+          href="/profile"
           className="text-sm text-teal-700"
         >
           ← {en ? "Dashboard" : "Tableau de bord"}

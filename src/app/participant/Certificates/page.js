@@ -456,7 +456,7 @@ export default function CertificatesPage() {
           </p>
 
           <Link
-            href="/participant/Dashboard"
+            href="/profile"
             className="mt-5 inline-block text-teal-700"
           >
             ← {en ? "Dashboard" : "Tableau de bord"}
@@ -473,7 +473,7 @@ export default function CertificatesPage() {
       <main className="annova-content annova-page-content annova-certificates-content">
 
         <Link
-          href="/participant/Dashboard"
+          href="/profile"
           className="annova-back-link"
         >
           ← {en ? "Dashboard" : "Tableau de bord"}

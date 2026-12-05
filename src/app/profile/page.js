@@ -109,17 +109,26 @@ const dashboardConfig = {
         available: true,
       },
       {
+        title: "Nouvelle inscription",
+        description: "S'inscrire à un événement scientifique.",
+        icon: Ticket,
+        href: "/participant/Registration",
+        available: true,
+      },
+      {
         title: "Mes inscriptions",
         description: "Consulter vos inscriptions aux événements.",
         icon: Ticket,
-        available: false,
+        href: "/participant/MyRegistrations",
+        available: true,
       },
       {
         title: "Mes certificats",
         description:
           "Retrouver vos attestations de participation.",
         icon: Award,
-        available: false,
+        href: "/participant/Certificates",
+        available: true,
       },
     ],
   },
@@ -141,13 +150,15 @@ const dashboardConfig = {
         title: "Gestion des participants",
         description: "Consulter les listes des participants.",
         icon: Users,
-        available: false,
+        href: "/participant/MyRegistrations",
+        available: true,
       },
       {
         title: "Contrôle des badges",
-        description: "Gérer les badges des participants.",
+        description: "Scanner et contrôler les badges des participants.",
         icon: Ticket,
-        available: false,
+        href: "/participant/Attendance",
+        available: true,
       },
     ],
   },
@@ -166,16 +177,25 @@ const dashboardConfig = {
         available: true,
       },
       {
+        title: "Nouvelle inscription",
+        description: "S'inscrire à un événement scientifique.",
+        icon: Ticket,
+        href: "/participant/Registration",
+        available: true,
+      },
+      {
         title: "Mes inscriptions",
         description: "Consulter vos inscriptions.",
         icon: Ticket,
-        available: false,
+        href: "/participant/MyRegistrations",
+        available: true,
       },
       {
         title: "Mes certificats",
         description: "Retrouver vos certificats de participation.",
         icon: Award,
-        available: false,
+        href: "/participant/Certificates",
+        available: true,
       },
     ],
   },
@@ -254,7 +274,7 @@ export default function ProfilePage() {
     try {
       setLogoutLoading(true);
       await signOut(auth);
-      router.replace("/");
+      router.replace("/auth");
     } catch (err) {
       console.error("Erreur de déconnexion :", err);
       setError("Impossible de vous déconnecter.");
@@ -336,7 +356,7 @@ export default function ProfilePage() {
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
             <div>
               <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-blue-200">
-                Bienvenue sur UBMA NOVA
+                Bienvenue sur ANNOVA
               </p>
 
               <h1 className="text-2xl font-extrabold sm:text-3xl">
@@ -495,7 +515,7 @@ export default function ProfilePage() {
             </h2>
 
             <p className="mt-2 text-sm text-amber-700">
-              Votre rôle actuel n'est pas encore configuré dans UBMA NOVA.
+              Votre rôle actuel n'est pas encore configuré dans ANNOVA.
             </p>
           </section>
         )}
@@ -515,7 +535,7 @@ export default function ProfilePage() {
             </h3>
 
             <p className="mt-1 text-sm text-gray-500">
-              Vous pouvez vous déconnecter de votre compte UBMA NOVA.
+              Vous pouvez vous déconnecter de votre compte ANNOVA.
             </p>
           </div>
 

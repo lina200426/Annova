@@ -16,7 +16,7 @@ import {
 
 import Header from "@/components/layout/Header";
 
-import { db } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 
 import {
   doc,
@@ -219,6 +219,17 @@ export default function PaymentResultPage() {
         };
 
         if (cancelled) return;
+
+        // A user may only view the result of their own payment.
+        const currentUser = auth.currentUser;
+
+        if (
+          !currentUser ||
+          registrationData.participantId !== currentUser.uid
+        ) {
+          setResultStatus("not-found");
+          return;
+        }
 
         setRegistration(registrationData);
 
@@ -820,7 +831,7 @@ export default function PaymentResultPage() {
                         ? `/participant/RegistrationDetails?id=${encodeURIComponent(
                             registration.id
                           )}`
-                        : "/participant/Dashboard"
+                        : "/profile"
                     }
                     className="w-full sm:w-auto min-w-0 flex items-center justify-center gap-2 bg-teal-600 hover:bg-teal-700 text-white font-semibold px-6 py-3 rounded-lg text-center transition"
                   >
@@ -829,7 +840,7 @@ export default function PaymentResultPage() {
                   </Link>
 
                   <Link
-                    href="/participant/Dashboard"
+                    href="/profile"
                     className="w-full sm:w-auto min-w-0 flex items-center justify-center border border-slate-300 hover:bg-slate-100 text-[#0B1F3A] font-semibold px-6 py-3 rounded-lg text-center transition"
                   >
                     {t.backDashboard}
@@ -843,7 +854,7 @@ export default function PaymentResultPage() {
                         ? `/participant/Payment?id=${encodeURIComponent(
                             registration.id
                           )}`
-                        : "/participant/Dashboard"
+                        : "/profile"
                     }
                     className="w-full sm:w-auto min-w-0 flex items-center justify-center gap-2 bg-teal-600 hover:bg-teal-700 text-white font-semibold px-6 py-3 rounded-lg text-center transition"
                   >
@@ -852,7 +863,7 @@ export default function PaymentResultPage() {
                   </Link>
 
                   <Link
-                    href="/participant/Dashboard"
+                    href="/profile"
                     className="w-full sm:w-auto min-w-0 flex items-center justify-center gap-2 border border-slate-300 hover:bg-slate-100 text-[#0B1F3A] font-semibold px-6 py-3 rounded-lg text-center transition"
                   >
                     <ArrowLeft size={18} />

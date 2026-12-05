@@ -360,7 +360,7 @@ export default function NotificationsPage() {
           {/* Back button */}
           <button
             type="button"
-            onClick={() => router.push("/participant/Dashboard")}
+            onClick={() => router.push("/profile")}
             style={{
               display: "inline-flex",
               alignItems: "center",
